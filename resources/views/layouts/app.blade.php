@@ -75,8 +75,11 @@
         })(document.documentElement);
     </script>
     <script>window.__cart = @json(\App\Support\Cart::summary());</script>
+    @if ((session('status') || session('error')) && ! request()->routeIs('account.*', 'login', 'register', 'password.*'))
+        <script>window.__flash = @json(session('status') ?? session('error'));</script>
+    @endif
     @fonts
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/css/account.css', 'resources/js/app.js'])
     @stack('head')
 </head>
 <body class="@yield('body_class')">

@@ -31,44 +31,44 @@ return [
         'CBSE High School' => ['label' => 'CBSE High School', 'note' => 'Grades 6 to 10, Smart Scores'],
     ],
 
-    'classes' => ['Nursery', 'PP1', 'PP2', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+    'classes' => ['Play Group', 'Nursery', 'PP1', 'PP2', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
 
-    'book_types' => ['Pre-primary', 'Textbooks', 'Skill books', 'Practice books'],
+    'book_types' => ['Pre-primary', 'Textbooks', 'Workbooks', 'Skill books', 'Practice books', 'Kits'],
 
     // `grades` drive the title count and the browse link; `covers` are the
     // three books fanned on the card; `tags` list what the stage includes.
     'stages' => [
         [
             'name' => 'Pre-primary',
-            'classes' => 'Nursery, PP1, PP2',
-            'grades' => ['Nursery', 'PP1', 'PP2'],
-            'text' => 'Playful, activity-based series that build school readiness through rhymes, stories, phonics and numbers.',
-            'tags' => ['Rhymewing', 'FableNest', 'Mathspire', 'Soundnest', 'Tinkerhive', 'Word Crest', 'Art Aura'],
-            'covers' => ['rhymewing-rhymes-nursery', 'mathspire-numeracy-nursery', 'soundnest-phonics-reader-pp1'],
+            'classes' => 'Play Group to PP2',
+            'grades' => ['Play Group', 'Nursery', 'PP1', 'PP2'],
+            'text' => 'Complete kits for the year that build school readiness through play, from Play Group to PP2.',
+            'tags' => ['Little Steps', 'KinderQuest', 'Mellominds', 'SparkNest', 'Handwriting', 'Telugu', 'Kannada'],
+            'covers' => ['kinderquest-all-in-one-kit-nursery', 'mellominds-foundational-kit-pp1', 'sparknest-premium-kit-pp2'],
         ],
         [
             'name' => 'Primary',
             'classes' => 'Grade 1 to 5',
             'grades' => ['1', '2', '3', '4', '5'],
-            'text' => 'Semester-wise core subjects with skill books that make practice part of every week.',
-            'tags' => ['Mathematics', 'English', 'EVS', 'Grammar', 'Code Quest', 'Abacus', 'Vedic Maths', 'Write Right'],
-            'covers' => ['mathematics-semester-1-class-4', 'code-quest-computer-class-3', 'write-right-calligraphy-class-2'],
+            'text' => 'Three core series, Nexus, Primestep and BrainVista, with skill books that make practice part of every week.',
+            'tags' => ['Nexus', 'Primestep', 'BrainVista', 'Abacus', 'Vedic Maths', 'Computer', 'Financial Literacy'],
+            'covers' => ['abacus-class-3', 'vedic-maths-class-2', 'art-and-craft-class-4'],
         ],
         [
             'name' => 'Middle school',
             'classes' => 'Grade 6 to 8',
             'grades' => ['6', '7', '8'],
-            'text' => 'State Board textbooks for Karnataka, Andhra Pradesh, Telangana and Tamil Nadu, and CBSE Smart Scores practice books.',
-            'tags' => ['Andhra Pradesh', 'Telangana', 'CBSE Smart Scores', 'English', 'Maths', 'Science', 'Social', 'Hindi', 'Telugu'],
-            'covers' => ['mathematics-semester-1-class-6-ap', 'smart-scores-science-class-7-cbse', 'english-semester-1-class-8-ts'],
+            'text' => 'Scholar Edge and Excelpath for Andhra Pradesh and Telangana State Boards, Smart Scores for CBSE, and the Trinova IIT-JEE and NEET foundation kit.',
+            'tags' => ['Scholar Edge', 'Excelpath', 'Smart Scores', 'Trinova', 'Telugu', 'Hindi', 'Map books'],
+            'covers' => ['smart-scores-english-class-6-cbse', 'smart-scores-science-class-7-cbse', 'smart-scores-mathematics-class-8-cbse'],
         ],
         [
             'name' => 'High school',
             'classes' => 'Grade 9 and 10',
             'grades' => ['9', '10'],
-            'text' => 'Board-focused textbooks and Smart Scores practice with mind maps, worksheets and board-based assessments.',
-            'tags' => ['Smart Scores', 'Board exam ready', 'Mind maps', 'History', 'Geography', 'Economics', 'Political Science'],
-            'covers' => ['smart-scores-mathematics-part-1-class-10-cbse', 'smart-scores-science-part-1-class-10-cbse', 'history-class-9-ap'],
+            'text' => 'Board-focused Scholar Edge and Excelpath textbooks, and Smart Scores practice with mind maps, worksheets and board-based assessments.',
+            'tags' => ['Smart Scores', 'Scholar Edge', 'Excelpath', 'Board exam ready', 'Physics', 'Biology', 'Geography'],
+            'covers' => ['smart-scores-mathematics-part-1-class-10-cbse', 'smart-scores-science-part-1-class-10-cbse', 'smart-scores-english-class-9-cbse'],
         ],
     ],
 

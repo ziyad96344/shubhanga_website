@@ -44,6 +44,7 @@
                         <div><dt>Name</dt><dd><a href="{{ route('admin.customers.show', $order->phone) }}" class="link">{{ $order->name }}</a></dd></div>
                         <div><dt>Phone</dt><dd><a href="tel:{{ $order->phone }}">{{ $order->phone }}</a></dd></div>
                         <div><dt>Email</dt><dd><a href="mailto:{{ $order->email }}">{{ $order->email }}</a></dd></div>
+                        <div><dt>Account</dt><dd>{{ $order->user ? 'Registered customer' : 'Guest checkout' }}</dd></div>
                     </dl>
                 </section>
                 <section class="card card-pad">
@@ -65,7 +66,7 @@
                             <option value="{{ $key }}" @selected($order->status === $key)>{{ $label }}</option>
                         @endforeach
                     </select>
-                    <small>Packed, shipped, delivered and cancelled send the customer an email. Cancelling puts the stock back.</small>
+                    <small>Every status change emails the customer. Cancelling puts the stock back and refunds online payments automatically.</small>
                 </div>
                 <div class="field">
                     <label for="payment_status">Payment</label>
@@ -92,8 +93,18 @@
                     <div><dt>Placed</dt><dd>{{ $order->created_at->format('d M Y, g:i a') }}</dd></div>
                     @if ($order->shipped_at)<div><dt>Shipped</dt><dd>{{ $order->shipped_at->format('d M Y') }}</dd></div>@endif
                     @if ($order->delivered_at)<div><dt>Delivered</dt><dd>{{ $order->delivered_at->format('d M Y') }}</dd></div>@endif
-                    <div><dt>Payment</dt><dd>{{ $order->payment_method === 'cod' ? 'Cash on delivery' : 'Online (Razorpay)' }}</dd></div>
+                    <div><dt>Payment</dt><dd>{{ $order->paymentLabel() }}</dd></div>
+                    @if ($order->paid_at)<div><dt>Paid</dt><dd>{{ $order->paid_at->format('d M Y, g:i a') }}</dd></div>@endif
+                    @if ($order->cancelled_at)<div><dt>Cancelled</dt><dd>{{ $order->cancelled_at->format('d M Y') }}</dd></div>@endif
+                    @if ($order->cancel_reason)<div><dt>Reason</dt><dd>{{ $order->cancel_reason }}</dd></div>@endif
+                    @if ($order->razorpay_refund_id)<div><dt>Refund</dt><dd>₹{{ number_format($order->refunded_amount) }} · {{ $order->razorpay_refund_id }}</dd></div>@endif
                 </dl>
+                @if ($order->payment_method === 'online' && $order->isPaid())
+                    <form method="post" action="{{ route('admin.orders.refund', $order) }}" style="margin-top: 16px;" onsubmit="return confirm('Refund the full ₹{{ number_format($order->total) }} to the customer through Razorpay? This cannot be undone.')">
+                        @csrf
+                        <button type="submit" class="btn btn--ghost btn--sm">Refund ₹{{ number_format($order->total) }} on Razorpay</button>
+                    </form>
+                @endif
             </section>
         </div>
     </div>

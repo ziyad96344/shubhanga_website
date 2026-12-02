@@ -20,7 +20,12 @@
             @if ($order->status === 'cancelled')
                 <div class="form-alert">This order was cancelled.</div>
             @elseif ($order->status === 'awaiting_payment')
-                <div class="form-alert">This order is waiting for payment.</div>
+                <div class="pay-due">
+                    <div><strong>Payment pending</strong><p>This order is saved but not paid yet.</p></div>
+                    @if (in_array($order->number, session('my_orders', []), true))
+                        <a href="{{ route('checkout.pay', $order->number) }}" class="btn">Pay ₹{{ number_format($order->total) }}</a>
+                    @endif
+                </div>
             @else
                 <ol class="order-steps" aria-label="Order progress">
                     @foreach ($steps as $i => $step)
@@ -62,9 +67,16 @@
             </div>
             <div class="aside-card">
                 <h2>Payment</h2>
-                <p>{{ $order->payment_method === 'cod' ? 'Cash on delivery' : 'Paid online' }}</p>
+                <p>{{ $order->paymentLabel() }}</p>
                 <p class="aside-muted">Status: {{ $order->statusLabel() }}</p>
             </div>
+            @guest
+                <div class="aside-card aside-card--brand">
+                    <h2>Save time next order</h2>
+                    <p>Create an account to keep your orders in one place and check out with saved addresses.</p>
+                    <a href="{{ route('register') }}" class="btn btn--gold">Create account</a>
+                </div>
+            @endguest
             <a href="{{ route('books.index') }}" class="btn">Continue shopping</a>
         </aside>
     </section>

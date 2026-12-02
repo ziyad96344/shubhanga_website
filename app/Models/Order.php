@@ -3,17 +3,19 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Order extends Model
 {
     protected $fillable = [
-        'number', 'name', 'email', 'phone',
+        'user_id', 'number', 'name', 'email', 'phone',
         'address_line1', 'address_line2', 'city', 'state', 'pincode', 'notes',
         'subtotal', 'shipping', 'discount', 'coupon_code', 'total',
         'payment_method', 'payment_status', 'status',
         'tracking_number', 'admin_notes', 'shipped_at', 'delivered_at',
         'razorpay_order_id', 'razorpay_payment_id', 'ip',
+        'paid_at', 'cancelled_at', 'cancel_reason', 'razorpay_refund_id', 'refunded_amount',
     ];
 
     protected function casts(): array
@@ -21,6 +23,8 @@ class Order extends Model
         return [
             'shipped_at' => 'datetime',
             'delivered_at' => 'datetime',
+            'paid_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 
@@ -36,6 +40,39 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** Customers can cancel until the parcel is packed. */
+    public function canBeCancelled(): bool
+    {
+        return in_array($this->status, ['awaiting_payment', 'placed'], true);
+    }
+
+    /** An online order whose payment never went through can be paid again. */
+    public function canBePaid(): bool
+    {
+        return $this->payment_method === 'online' && $this->status === 'awaiting_payment' && $this->payment_status !== 'paid';
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->payment_status === 'paid';
+    }
+
+    public function paymentLabel(): string
+    {
+        return match (true) {
+            $this->payment_status === 'refunded' => 'Refunded',
+            $this->payment_method === 'cod' => $this->isPaid() ? 'Cash on delivery (paid)' : 'Cash on delivery',
+            $this->isPaid() => 'Paid online',
+            $this->payment_status === 'failed' => 'Online payment failed',
+            default => 'Online payment pending',
+        };
     }
 
     public function statusLabel(): string

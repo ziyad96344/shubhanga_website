@@ -9,6 +9,7 @@ import { initCatalogue } from './modules/catalogue';
 import { initShopFinder } from './modules/shops';
 import { initCheckout } from './modules/checkout';
 import { initSearch } from './modules/search';
+import { initAccount } from './modules/account';
 
 document.addEventListener('DOMContentLoaded', () => {
     const ready = runPreloader();
@@ -21,5 +22,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initShopFinder();
     initCheckout();
     initSearch();
+    initAccount();
     initAnimations(ready, lenis);
 });

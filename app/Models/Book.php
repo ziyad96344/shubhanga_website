@@ -9,7 +9,7 @@ class Book extends Model
 {
     protected $fillable = [
         'slug', 'title', 'subject', 'subject_filter', 'series', 'class', 'section', 'boards', 'listed_as',
-        'type', 'image', 'description', 'mrp', 'price', 'stock', 'sold_count', 'rating', 'reviews',
+        'type', 'pages', 'image', 'description', 'mrp', 'price', 'stock', 'sold_count', 'rating', 'reviews',
         'badge', 'is_new', 'cover_pending', 'is_active', 'sort_order',
     ];
 
@@ -58,6 +58,7 @@ class Book extends Model
             'boards' => $this->boards ?: [],
             'listed_as' => (string) $this->listed_as,
             'type' => $this->type,
+            'pages' => $this->pages,
             'custom_description' => $this->description,
             'mrp' => (int) $this->mrp,
             'price' => (int) $this->price,

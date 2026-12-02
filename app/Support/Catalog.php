@@ -171,6 +171,15 @@ class Catalog
             default => 'schools in '.$book['board_label'],
         };
 
+        return match (true) {
+            $book['subject'] === 'Complete Kit' => "{$book['name']} for {$book['class_label']}: every book a child needs for the year in one box, from the Shubhanga pre-primary programme. Playful, activity-based learning that builds school readiness, aligned to NEP 2020 and NCF 2023.",
+            $book['type'] === 'Kits' => "{$book['name']} for {$book['class_label']}: a complete foundation course that builds the concepts behind IIT-JEE and NEET from middle school, with practice sets and assessments for every chapter.",
+            default => static::describeByType($book, $syllabus),
+        };
+    }
+
+    private static function describeByType(array $book, string $syllabus): string
+    {
         return match ($book['type']) {
             'Pre-primary' => "{$book['series']} is part of the Shubhanga pre-primary programme for {$book['class_label']}: playful, activity-based pages for {$book['subject']} that build school readiness, aligned to NEP 2020 and NCF 2023.",
             'Practice books' => "Smart Scores {$book['subject']} for {$book['class_label']} CBSE: concept-driven practice with mind maps, worksheets and board-based assessments to help students prepare with confidence.",
@@ -183,6 +192,7 @@ class Catalog
     private static function features(array $book): array
     {
         return match ($book['type']) {
+            'Kits' => ['Concept building for IIT-JEE and NEET', 'Chapter-wise practice sets', 'Assessments to track progress', 'Made for Grades 6 to 9'],
             'Pre-primary' => ['Activity-based pages for little learners', 'Aligned to NEP 2020 and NCF 2023', 'Teacher and parent guidance', 'Part of a complete pre-primary programme'],
             'Practice books' => ['Concept-driven explanations', 'Mind maps for quick revision', 'Worksheets for regular practice', 'Board-based assessments'],
             default => ['Syllabus-mapped chapters', 'Activities, worksheets and mind maps', 'Assessments for every unit', 'Multi-reviewed, error-free content'],

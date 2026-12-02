@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\Account\AccountController;
+use App\Http\Controllers\Account\AuthController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\BookController;
+use App\Http\Controllers\RazorpayWebhookController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderController;
@@ -29,10 +32,47 @@ Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('thro
 Route::post('/checkout/coupon', [CheckoutController::class, 'applyCoupon'])->middleware('throttle:20,1')->name('checkout.coupon');
 Route::post('/checkout/coupon/remove', [CheckoutController::class, 'removeCoupon'])->name('checkout.coupon.remove');
 Route::get('/checkout/pay/{number}', [CheckoutController::class, 'pay'])->name('checkout.pay');
-Route::post('/checkout/pay/{number}', [CheckoutController::class, 'verify'])->name('checkout.verify');
+Route::post('/checkout/pay/{number}', [CheckoutController::class, 'verify'])->middleware('throttle:20,1')->name('checkout.verify');
+Route::post('/checkout/pay/{number}/failed', [CheckoutController::class, 'failed'])->name('checkout.failed');
+Route::post('/checkout/pay/{number}/cod', [CheckoutController::class, 'switchToCod'])->middleware('throttle:10,1')->name('checkout.cod');
+Route::post('/webhooks/razorpay', RazorpayWebhookController::class)->name('webhooks.razorpay');
 Route::get('/orders/{number}', [OrderController::class, 'show'])->name('orders.show');
 Route::get('/track-order', [OrderController::class, 'trackForm'])->name('orders.track');
 Route::post('/track-order', [OrderController::class, 'track'])->middleware('throttle:10,1')->name('orders.track.submit');
+
+// Customer accounts
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:8,1')->name('login.post');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1')->name('register.post');
+    Route::get('/forgot-password', [AuthController::class, 'showForgot'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:4,1')->name('password.email');
+    Route::get('/reset-password/{token}', [AuthController::class, 'showReset'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'reset'])->middleware('throttle:6,1')->name('password.update');
+});
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+Route::middleware('auth')->prefix('account')->name('account.')->controller(AccountController::class)->group(function () {
+    Route::get('/', 'dashboard')->name('dashboard');
+    Route::get('/orders', 'orders')->name('orders');
+    Route::get('/orders/{number}', 'order')->name('orders.show');
+    Route::post('/orders/{number}/cancel', 'cancel')->name('orders.cancel');
+    Route::post('/orders/{number}/reorder', 'reorder')->name('orders.reorder');
+    Route::get('/orders/{number}/invoice', 'invoice')->name('orders.invoice');
+    Route::get('/addresses', 'addresses')->name('addresses');
+    Route::get('/addresses/new', 'createAddress')->name('addresses.create');
+    Route::post('/addresses', 'storeAddress')->name('addresses.store');
+    Route::get('/addresses/{address}/edit', 'editAddress')->name('addresses.edit');
+    Route::put('/addresses/{address}', 'updateAddress')->name('addresses.update');
+    Route::patch('/addresses/{address}/default', 'defaultAddress')->name('addresses.default');
+    Route::delete('/addresses/{address}', 'destroyAddress')->name('addresses.destroy');
+    Route::get('/profile', 'profile')->name('profile');
+    Route::put('/profile', 'updateProfile')->name('profile.update');
+    Route::put('/profile/password', 'updatePassword')->name('password.change');
+    Route::get('/wishlist', 'wishlist')->name('wishlist');
+    Route::post('/wishlist/{slug}', 'toggleWishlist')->middleware('throttle:60,1')->name('wishlist.toggle');
+});
 
 // Content pages
 Route::get('/about', [PageController::class, 'about'])->name('about');
@@ -70,6 +110,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('orders', [Admin\OrderController::class, 'index'])->name('orders.index');
         Route::get('orders/{order}', [Admin\OrderController::class, 'show'])->name('orders.show');
         Route::patch('orders/{order}', [Admin\OrderController::class, 'updateStatus'])->name('orders.update');
+        Route::post('orders/{order}/refund', [Admin\OrderController::class, 'refund'])->name('orders.refund');
 
         Route::resource('coupons', Admin\CouponController::class)->except(['show']);
 

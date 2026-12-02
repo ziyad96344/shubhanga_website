@@ -12,9 +12,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // The only login on the site is the admin panel.
-        $middleware->redirectGuestsTo(fn () => route('admin.login'));
+        // Admin pages send guests to the admin login; everything else to the customer login.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin', 'admin/*') ? route('admin.login') : route('login'));
+        $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->isAdmin() ? route('admin.dashboard') : route('account.dashboard'));
         $middleware->alias(['admin' => \App\Http\Middleware\AdminMiddleware::class]);
+        // Razorpay signs webhooks itself; it cannot send a CSRF token.
+        $middleware->preventRequestForgery(except: ['webhooks/razorpay']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -1,0 +1,397 @@
+sn,class,series,title,pages,price,price_plus_10,discounted_7
+1,Play Group,Little Steps,All-in-One Kit,,1499,1649,1533
+2,Nursery,KinderQuest,All-in-One Kit,,1099,1209,1124
+3,Lower KG,KinderQuest,All-in-One Kit,,1499,1649,1533
+4,Upper KG,KinderQuest,All-in-One Kit,,1699,1869,1738
+5,Nursery,Mellominds,Foundational Kit,,1699,1869,1738
+6,Lower KG,Mellominds,Foundational Kit,,1999,2199,2045
+7,Upper KG,Mellominds,Foundational Kit,,2499,2749,2556
+8,Nursery,SparkNest,Premium Kit,,2799,3079,2863
+9,PP - 1,SparkNest,Premium Kit,,3399,3739,3477
+10,PP - 2,SparkNest,Premium Kit,,3999,4399,4091
+11,Grade - 1,Nexus,Learning Ladder (Eng + Math + EVS + GK) - Sem - 1,196,819,901,838
+12,Grade - 1,Nexus,Learning Ladder (Eng + Math + EVS + GK) - Sem - 2,180,819,901,838
+13,Grade - 1,Nexus,Learning Ladder (Eng + Math + EVS + GK) - Workbook - Sem - 1,76,349,384,357
+14,Grade - 1,Nexus,Learning Ladder (Eng + Math + EVS + GK) - Workbook - Sem - 2,76,349,384,357
+15,Grade - 2,Nexus,Learning Ladder (Eng + Math + EVS + GK) - Sem - 1,204,889,978,909
+16,Grade - 2,Nexus,Learning Ladder (Eng + Math + EVS + GK) - Sem - 2,196,889,978,909
+17,Grade - 2,Nexus,Learning Ladder (Eng + Math + EVS + GK) - Workbook - Sem - 1,76,389,428,398
+18,Grade - 2,Nexus,Learning Ladder (Eng + Math + EVS + GK) - Workbook - Sem - 2,76,389,428,398
+19,Grade - 3,Nexus,Learning Ladder (Eng + Math + Science + Social + GK) - Sem - 1,228,985,1084,1008
+20,Grade - 3,Nexus,Learning Ladder (Eng + Math + Science + Social + GK) - Sem - 2,236,985,1084,1008
+21,Grade - 3,Nexus,Learning Ladder (Eng + Math + Science + Social + GK) - Workbook - Sem - 1,112,419,461,429
+22,Grade - 3,Nexus,Learning Ladder (Eng + Math + Science + Social + GK) - Workbook - Sem - 2,112,419,461,429
+23,Grade - 4,Nexus,Learning Ladder (Eng + Math + Science + Social + GK) - Sem - 1,264,1049,1154,1073
+24,Grade - 4,Nexus,Learning Ladder (Eng + Math + Science + Social + GK) - Sem - 2,288,1049,1154,1073
+25,Grade - 4,Nexus,Learning Ladder (Eng + Math + Science + Social + GK) - Workbook - Sem - 1,108,449,494,459
+26,Grade - 4,Nexus,Learning Ladder (Eng + Math + Science + Social + GK) - Workbook - Sem - 2,108,449,494,459
+27,Grade - 5,Nexus,Learning Ladder (Eng + Math + Science + Social + GK) - Sem - 1,280,1129,1242,1155
+28,Grade - 5,Nexus,Learning Ladder (Eng + Math + Science + Social + GK) - Sem - 2,296,1129,1242,1155
+29,Grade - 5,Nexus,Learning Ladder (Eng + Math + Science + Social + GK) - Workbook - Sem - 1,116,484,532,495
+30,Grade - 5,Nexus,Learning Ladder (Eng + Math + Science + Social + GK) - Workbook - Sem - 2,116,484,532,495
+31,Grade - 1,Primestep,English Text Book,104,379,417,388
+32,Grade - 1,Primestep,English Workbook,48,179,197,183
+33,Grade - 1,Primestep,Grammar Book,76,299,329,306
+34,Grade - 1,Primestep,Math Textbook,192,689,758,705
+35,Grade - 1,Primestep,Math Workbook,56,239,263,244
+36,Grade - 1,Primestep,Science Textbook,128,459,505,470
+37,Grade - 1,Primestep,Science Workbook,48,179,197,183
+38,Grade - 2,Primestep,English Text Book,120,439,483,449
+39,Grade - 2,Primestep,English Workbook,48,209,230,214
+40,Grade - 2,Primestep,Grammar Book,96,379,417,388
+41,Grade - 2,Primestep,Math Textbook,208,719,791,736
+42,Grade - 2,Primestep,Math Workbook,60,269,296,275
+43,Grade - 2,Primestep,Science Textbook,144,519,571,531
+44,Grade - 2,Primestep,Science Workbook,48,209,230,214
+45,Grade - 3,Primestep,English Text Book,116,449,494,459
+46,Grade - 3,Primestep,English Workbook,44,219,241,224
+47,Grade - 3,Primestep,Grammar Book,100,409,450,418
+48,Grade - 3,Primestep,Math Textbook,216,729,802,746
+49,Grade - 3,Primestep,Math Workbook,72,279,307,285
+50,Grade - 3,Primestep,Science Textbook,152,529,582,541
+51,Grade - 3,Primestep,Science Workbook,52,219,241,224
+52,Grade - 3,Primestep,Social Text Book,128,419,461,429
+53,Grade - 3,Primestep,Social Workbook,60,219,241,224
+54,Grade - 4,Primestep,English Text Book,120,459,505,470
+55,Grade - 4,Primestep,English Workbook,48,239,263,244
+56,Grade - 4,Primestep,Grammar Book,112,419,461,429
+57,Grade - 4,Primestep,Math Textbook,240,739,813,756
+58,Grade - 4,Primestep,Math Workbook,72,289,318,296
+59,Grade - 4,Primestep,Science Textbook,168,559,615,572
+60,Grade - 4,Primestep,Science Workbook,64,239,263,244
+61,Grade - 4,Primestep,Social Text Book,144,469,516,480
+62,Grade - 4,Primestep,Social Workbook,72,239,263,244
+63,Grade - 5,Primestep,English Text Book,132,469,516,480
+64,Grade - 5,Primestep,English Workbook,48,249,274,255
+65,Grade - 5,Primestep,Grammar Book,112,429,472,439
+66,Grade - 5,Primestep,Math Textbook,248,769,846,787
+67,Grade - 5,Primestep,Math Workbook,76,299,329,306
+68,Grade - 5,Primestep,Science Textbook,176,589,648,603
+69,Grade - 5,Primestep,Science Workbook,64,249,274,255
+70,Grade - 5,Primestep,Social Text Book,156,499,549,510
+71,Grade - 5,Primestep,Social Workbook,76,249,274,255
+72,Grade - 1,BrainVista,English Textbook - Sem - 1,92,359,395,367
+73,Grade - 1,BrainVista,English Textbook - Sem - 2,92,359,395,367
+74,Grade - 1,BrainVista,Grammar Book,100,389,428,398
+75,Grade - 1,BrainVista,English Workbook,64,269,296,275
+76,Grade - 1,BrainVista,Math Text Book - Sem - 1,148,499,549,510
+77,Grade - 1,BrainVista,Math Text Book - Sem - 2,104,499,549,510
+78,Grade - 1,BrainVista,Math Workbook,80,319,351,326
+79,Grade - 1,BrainVista,Science Textbook - Sem - 1,88,379,417,388
+80,Grade - 1,BrainVista,Science Textbook - Sem - 2,96,379,417,388
+81,Grade - 1,BrainVista,Science Workbook,64,259,285,265
+82,Grade - 2,BrainVista,English Textbook - Sem - 1,100,389,428,398
+83,Grade - 2,BrainVista,English Textbook - Sem - 2,100,389,428,398
+84,Grade - 2,BrainVista,Grammar Book,124,479,527,490
+85,Grade - 2,BrainVista,English Workbook,64,279,307,285
+86,Grade - 2,BrainVista,Math Text Book - Sem - 1,160,529,582,541
+87,Grade - 2,BrainVista,Math Text Book - Sem - 2,108,529,582,541
+88,Grade - 2,BrainVista,Math Workbook,88,329,362,337
+89,Grade - 2,BrainVista,Science Textbook - Sem - 1,96,409,450,418
+90,Grade - 2,BrainVista,Science Textbook - Sem - 2,112,409,450,418
+91,Grade - 2,BrainVista,Science Workbook,64,269,296,275
+92,Grade - 3,BrainVista,English Textbook - Sem - 1,100,409,450,418
+93,Grade - 3,BrainVista,English Textbook - Sem - 2,100,409,450,418
+94,Grade - 3,BrainVista,Grammar Book,132,499,549,510
+95,Grade - 3,BrainVista,English Workbook,76,299,329,306
+96,Grade - 3,BrainVista,Math Text Book - Sem - 1,144,539,593,551
+97,Grade - 3,BrainVista,Math Text Book - Sem - 2,136,539,593,551
+98,Grade - 3,BrainVista,Math Workbook,96,379,417,388
+99,Grade - 3,BrainVista,Science Textbook - Sem - 1,108,419,461,429
+100,Grade - 3,BrainVista,Science Textbook - Sem - 2,108,419,461,429
+101,Grade - 3,BrainVista,Science Workbook,80,289,318,296
+102,Grade - 3,BrainVista,Social Textbook - Sem - 1,96,379,417,388
+103,Grade - 3,BrainVista,Social Textbook - Sem - 2,100,379,417,388
+104,Grade - 3,BrainVista,Social Workbook,88,349,384,357
+105,Grade - 4,BrainVista,English Textbook - Sem - 1,100,419,461,429
+106,Grade - 4,BrainVista,English Textbook - Sem - 2,100,419,461,429
+107,Grade - 4,BrainVista,Grammar Book,156,519,571,531
+108,Grade - 4,BrainVista,English Workbook,76,309,340,316
+109,Grade - 4,BrainVista,Math Text Book - Sem - 1,136,559,615,572
+110,Grade - 4,BrainVista,Math Text Book - Sem - 2,164,559,615,572
+111,Grade - 4,BrainVista,Math Workbook,96,399,439,408
+112,Grade - 4,BrainVista,Science Textbook - Sem - 1,104,449,494,459
+113,Grade - 4,BrainVista,Science Textbook - Sem - 2,128,449,494,459
+114,Grade - 4,BrainVista,Science Workbook,80,309,340,316
+115,Grade - 4,BrainVista,Social Textbook - Sem - 1,96,399,439,408
+116,Grade - 4,BrainVista,Social Textbook - Sem - 2,108,399,439,408
+117,Grade - 4,BrainVista,Social Workbook,88,359,395,367
+118,Grade - 5,BrainVista,English Textbook - Sem - 1,100,439,483,449
+119,Grade - 5,BrainVista,English Textbook - Sem - 2,108,439,483,449
+120,Grade - 5,BrainVista,Grammar Book,156,549,604,562
+121,Grade - 5,BrainVista,English Workbook,76,319,351,326
+122,Grade - 5,BrainVista,Math Text Book - Sem - 1,148,589,648,603
+123,Grade - 5,BrainVista,Math Text Book - Sem - 2,148,589,648,603
+124,Grade - 5,BrainVista,Math Workbook,100,409,450,418
+125,Grade - 5,BrainVista,Science Textbook - Sem - 1,120,469,516,480
+126,Grade - 5,BrainVista,Science Textbook - Sem - 2,128,469,516,480
+127,Grade - 5,BrainVista,Science Workbook,88,329,362,337
+128,Grade - 5,BrainVista,Social Textbook - Sem - 1,104,419,461,429
+129,Grade - 5,BrainVista,Social Textbook - Sem - 2,108,419,461,429
+130,Grade - 5,BrainVista,Social Workbook,96,369,406,377
+131,PP - 1,Additional Book,Script Hand Writing,64,209,230,214
+132,PP - 2,Additional Book,Script Hand Writing,64,219,241,224
+133,Grade - 1,Additional Book,Script Hand Writing,72,217,239,222
+134,Grade - 2,Additional Book,Script Hand Writing,72,227,250,232
+135,Grade - 3,Additional Book,Script Hand Writing,72,237,261,242
+136,Grade - 4,Additional Book,Script Hand Writing,72,247,272,253
+137,Grade - 5,Additional Book,Script Hand Writing,72,257,283,263
+138,Grade - 6,Additional Book,Script Hand Writing,72,267,294,273
+139,Grade - 7,Additional Book,Script Hand Writing,72,277,305,283
+140,Grade - 8,Additional Book,Script Hand Writing,72,287,316,294
+141,Grade - 9,Additional Book,Script Hand Writing,72,297,327,304
+142,PP - 1,Additional Book,Cursive Hand Writing,64,209,230,214
+143,PP - 2,Additional Book,Cursive Hand Writing,64,219,241,224
+144,Grade - 1,Additional Book,Cursive Hand Writing,72,219,241,224
+145,Grade - 2,Additional Book,Cursive Hand Writing,72,229,252,234
+146,Grade - 3,Additional Book,Cursive Hand Writing,72,239,263,244
+147,Grade - 4,Additional Book,Cursive Hand Writing,72,249,274,255
+148,Grade - 5,Additional Book,Cursive Hand Writing,72,259,285,265
+149,Grade - 6,Additional Book,Cursive Hand Writing,72,269,296,275
+150,Grade - 7,Additional Book,Cursive Hand Writing,72,279,307,285
+151,Grade - 8,Additional Book,Cursive Hand Writing,72,289,318,296
+152,Grade - 9,Additional Book,Cursive Hand Writing,72,299,329,306
+153,Grade - 1,Additional Book,Art & Craft,48,265,292,271
+154,Grade - 2,Additional Book,Art & Craft,48,275,303,281
+155,Grade - 3,Additional Book,Art & Craft,48,285,314,292
+156,Grade - 4,Additional Book,Art & Craft,48,295,325,302
+157,Grade - 5,Additional Book,Art & Craft,48,299,329,306
+158,Grade - 1,Additional Book,Computer Text Book,88,299,329,306
+159,Grade - 2,Additional Book,Computer Text Book,88,329,362,337
+160,Grade - 3,Additional Book,Computer Text Book,104,349,384,357
+161,Grade - 4,Additional Book,Computer Text Book,120,369,406,377
+162,Grade - 5,Additional Book,Computer Text Book,136,399,439,408
+163,Grade - 6,Additional Book,Computer Text Book,152,409,450,418
+164,Grade - 7,Additional Book,Computer Text Book,158,419,461,429
+165,Grade - 8,Additional Book,Computer Text Book,168,429,472,439
+166,Grade - 1,Additional Book,Vedic Math,56,207,228,212
+167,Grade - 2,Additional Book,Vedic Math,60,217,239,222
+168,Grade - 3,Additional Book,Vedic Math,68,229,252,234
+169,Grade - 4,Additional Book,Vedic Math,72,249,274,255
+170,Grade - 5,Additional Book,Vedic Math,72,279,307,285
+171,Grade - 6,Additional Book,Vedic Math,76,289,318,296
+172,Grade - 7,Additional Book,Vedic Math,80,299,329,306
+173,Grade - 8,Additional Book,Vedic Math,84,309,340,316
+174,Grade - 9,Additional Book,Vedic Math,88,319,351,326
+175,Grade - 1,Additional Book,Abacus,48,239,263,244
+176,Grade - 2,Additional Book,Abacus,64,249,274,255
+177,Grade - 3,Additional Book,Abacus,88,265,292,271
+178,Grade - 4,Additional Book,Abacus,96,289,318,296
+179,Grade - 5,Additional Book,Abacus,104,299,329,306
+180,Grade - 1,Additional Book,Hindi Text Book - Series - 1,128,384,422,393
+181,Grade - 2,Additional Book,Hindi Text Book - Series - 1,132,396,436,405
+182,Grade - 3,Additional Book,Hindi Text Book - Series - 1,144,432,475,442
+183,Grade - 4,Additional Book,Hindi Text Book - Series - 1,152,456,502,466
+184,Grade - 5,Additional Book,Hindi Text Book - Series - 1,152,475,523,486
+185,Grade - 1,Additional Book,Hindi Work Book - Series - 1,56,156,172,160
+186,Grade - 2,Additional Book,Hindi Work Book - Series - 1,64,165,182,169
+187,Grade - 3,Additional Book,Hindi Work Book - Series - 1,64,185,204,189
+188,Grade - 4,Additional Book,Hindi Work Book - Series - 1,64,195,215,199
+189,Grade - 5,Additional Book,Hindi Work Book - Series - 1,68,205,226,210
+190,PP - 2,Additional Book,Telugu Textbook - Series - 1,72,219,241,224
+191,Grade - 1,Additional Book,Telugu Textbook - Series - 1,108,349,384,357
+192,Grade - 2,Additional Book,Telugu Textbook - Series - 1,116,379,417,388
+193,Grade - 3,Additional Book,Telugu Textbook - Series - 1,116,419,461,429
+194,Grade - 4,Additional Book,Telugu Textbook - Series - 1,120,439,483,449
+195,Grade - 5,Additional Book,Telugu Textbook - Series - 1,136,479,527,490
+196,Grade - 3,Additional Book,Telugu Workbook - Series - 1,72,259,285,265
+197,Grade - 4,Additional Book,Telugu Workbook - Series - 1,72,289,318,296
+198,Grade - 5,Additional Book,Telugu Workbook - Series - 1,88,318,350,325
+199,Grade - 1,Additional Book,General Knowledge,68,139,153,142
+200,Grade - 2,Additional Book,General Knowledge,72,159,175,163
+201,Grade - 3,Additional Book,General Knowledge,80,169,186,173
+202,Grade - 4,Additional Book,General Knowledge,88,199,219,204
+203,Grade - 5,Additional Book,General Knowledge,96,239,263,244
+204,Grade - 6,Additional Book,General Knowledge,112,249,274,255
+205,Grade - 7,Additional Book,General Knowledge,128,259,285,265
+206,Grade - 8,Additional Book,General Knowledge,144,269,296,275
+207,Grade - 1,Additional Book,Kannada + Hindi - Hand Writing,96,249,274,255
+208,Grade - 2,Additional Book,Kannada + Hindi - Hand Writing,96,259,285,265
+209,Grade - 3,Additional Book,Kannada + Hindi - Hand Writing,96,269,296,275
+210,Grade - 4,Additional Book,Kannada + Hindi - Hand Writing,96,279,307,285
+211,Grade - 5,Additional Book,Kannada + Hindi - Hand Writing,96,289,318,296
+212,Grade - 1,Additional Book,Hindi Text Book - Series - 2,104,319,351,326
+213,Grade - 2,Additional Book,Hindi Text Book - Series - 2,112,347,382,355
+214,Grade - 3,Additional Book,Hindi Text Book - Series - 2,132,357,393,365
+215,Grade - 4,Additional Book,Hindi Text Book - Series - 2,112,367,404,375
+216,Grade - 5,Additional Book,Hindi Text Book - Series - 2,124,377,415,386
+217,Grade - 1,Additional Book,Hindi Work Book - Series - 2,36,101,111,103
+218,Grade - 2,Additional Book,Hindi Work Book - Series - 2,44,131,144,134
+219,Grade - 3,Additional Book,Hindi Work Book - Series - 2,44,141,144,134
+220,Grade - 4,Additional Book,Hindi Work Book - Series - 2,44,151,166,154
+221,Grade - 5,Additional Book,Hindi Work Book - Series - 2,48,161,177,165
+222,Grade - 1,Additional Book,Telugu + Hindi Hand Writing,96,249,274,255
+223,Grade - 2,Additional Book,Telugu + Hindi Hand Writing,96,259,285,265
+224,Grade - 3,Additional Book,Telugu + Hindi Hand Writing,96,269,296,275
+225,Grade - 4,Additional Book,Telugu + Hindi Hand Writing,96,279,307,285
+226,Grade - 5,Additional Book,Telugu + Hindi Hand Writing,96,289,318,296
+227,Grade - 1,Additional Book,Tamil + Hindi Hand Writing,96,249,274,255
+228,Grade - 2,Additional Book,Tamil + Hindi Hand Writing,96,259,285,265
+229,Grade - 3,Additional Book,Tamil + Hindi Hand Writing,96,269,296,275
+230,Grade - 4,Additional Book,Tamil + Hindi Hand Writing,96,279,307,285
+231,Grade - 5,Additional Book,Tamil + Hindi Hand Writing,96,289,318,296
+232,PP - 2,Additional Book,Kannada Textbook,40,119,131,122
+233,Grade - 1,Additional Book,Kannada Textbook,96,229,252,234
+234,Grade - 2,Additional Book,Kannada Textbook,104,239,263,244
+235,Grade - 3,Additional Book,Kannada Textbook,120,259,285,265
+236,Grade - 4,Additional Book,Kannada Textbook,136,299,329,306
+237,Grade - 5,Additional Book,Kannada Textbook,144,339,373,347
+238,Grade - 1,Additional Book,Telugu Textbook - Series - 2,64,139,153,142
+239,Grade - 2,Additional Book,Telugu Textbook - Series - 2,72,159,175,163
+240,Grade - 3,Additional Book,Telugu Textbook - Series - 2,80,179,197,183
+241,Grade - 4,Additional Book,Telugu Textbook - Series - 2,88,199,219,204
+242,Grade - 5,Additional Book,Telugu Textbook - Series - 2,96,209,230,214
+243,Grade - 1,Additional Book,Hindi Textbook - Series - 3,56,108,119,110
+244,Grade - 2,Additional Book,Hindi Textbook - Series - 3,64,129,142,132
+245,Grade - 3,Additional Book,Hindi Textbook - Series - 3,72,139,153,142
+246,Grade - 4,Additional Book,Hindi Textbook - Series - 3,80,159,175,163
+247,Grade - 5,Additional Book,Hindi Textbook - Series - 3,88,179,197,183
+248,Grade - 3,Additional Book,EVS Textbook,136,359,395,367
+249,Grade - 4,Additional Book,EVS Textbook,144,389,428,398
+250,Grade - 5,Additional Book,EVS Textbook,168,449,494,459
+251,Grade - 3,Additional Book,EVS Workbook,48,149,164,152
+252,Grade - 4,Additional Book,EVS Workbook,64,199,219,204
+253,Grade - 5,Additional Book,EVS Workbook,80,249,274,255
+254,Grade - 1,Additional Book,Financial Literacy,64,235,259,240
+255,Grade - 2,Additional Book,Financial Literacy,72,265,292,271
+256,Grade - 3,Additional Book,Financial Literacy,80,295,325,302
+257,Grade - 4,Additional Book,Financial Literacy,88,325,358,332
+258,Grade - 5,Additional Book,Financial Literacy,104,355,391,363
+259,Grade - 6,Additional Book,Financial Literacy,112,415,457,425
+260,Grade - 7,Additional Book,Financial Literacy,112,465,512,476
+261,Grade - 8,Additional Book,Financial Literacy,120,515,567,527
+262,Grade - 9,Additional Book,Financial Literacy,128,575,633,588
+263,Grade - 1,Additional Book,Logical Thinking,48,115,127,118
+264,Grade - 2,Additional Book,Logical Thinking,56,125,138,128
+265,Grade - 3,Additional Book,Logical Thinking,64,145,160,148
+266,Grade - 4,Additional Book,Logical Thinking,72,165,182,169
+267,Grade - 5,Additional Book,Logical Thinking,80,185,204,189
+268,Grade - 6,Additional Book,Logical Thinking,88,205,226,210
+269,Grade - 7,Additional Book,Logical Thinking,96,225,248,230
+270,Grade - 8,Additional Book,Logical Thinking,104,245,270,251
+271,Grade - 9,Additional Book,Logical Thinking,112,265,292,271
+272,Grade - 6,Smart Scores,English,296,559,615,572
+273,Grade - 6,Smart Scores,Mathematics,288,546,601,559
+274,Grade - 6,Smart Scores,Science,280,529,582,541
+275,Grade - 6,Smart Scores,Social Studies,240,456,502,466
+276,Grade - 6,Smart Scores,Hindi - SL,264,499,549,510
+277,Grade - 7,Smart Scores,English,344,619,681,633
+278,Grade - 7,Smart Scores,Mathematics,384,599,659,613
+279,Grade - 7,Smart Scores,Science,312,589,648,603
+280,Grade - 7,Smart Scores,Social Studies (Part - 1 & 2),464,926,1019,947
+281,Grade - 7,Smart Scores,Hindi - SL,296,559,615,572
+282,Grade - 8,Smart Scores,English,368,689,758,705
+283,Grade - 8,Smart Scores,Mathematics,384,669,736,684
+284,Grade - 8,Smart Scores,Science,344,649,714,664
+285,Grade - 8,Smart Scores,Social Studies (Part - 1 & 2),384,1058,1164,1082
+286,Grade - 8,Smart Scores,Hindi - SL,328,623,685,637
+287,Grade - 9,Smart Scores,English,352,769,846,787
+288,Grade - 9,Smart Scores,Mathematics,384,759,835,776
+289,Grade - 9,Smart Scores,Science,384,749,824,766
+290,Grade - 9,Smart Scores,Social Studies,352,1158,1274,1185
+291,Grade - 9,Smart Scores,Hindi - SL,320,719,791,736
+292,Grade - 10,Smart Scores,English (Part - 1 & 2),696,1319,1451,1349
+293,Grade - 10,Smart Scores,Mathematics (Part - 1 & 2),592,1119,1231,1145
+294,Grade - 10,Smart Scores,Physics - Science - Part - 1,352,669,736,684
+295,Grade - 10,Smart Scores,Biology - Science - Part - 2,256,569,626,582
+296,Grade - 10,Smart Scores,Social Studies (Part - 1 & 2),688,1309,1440,1339
+297,Grade - 10,Smart Scores,Hindi - SL,392,749,824,766
+298,Grade - 6,Scholar Edge,English,288,478,526,489
+299,Grade - 6,Scholar Edge,Hindi - SL,192,398,438,407
+300,Grade - 6,Scholar Edge,Science,320,538,592,550
+301,Grade - 6,Scholar Edge,Social,320,538,592,550
+302,Grade - 6,Scholar Edge,Telugu - FL,256,538,592,550
+303,Grade - 7,Scholar Edge,English,336,618,680,632
+304,Grade - 7,Scholar Edge,Hindi - SL,240,418,460,428
+305,Grade - 7,Scholar Edge,Science,352,678,746,694
+306,Grade - 7,Scholar Edge,Social,384,678,746,694
+307,Grade - 7,Scholar Edge,Telugu - FL,320,578,636,591
+308,Grade - 8,Scholar Edge,English,336,658,724,673
+309,Grade - 8,Scholar Edge,Hindi - SL,240,458,504,469
+310,Grade - 8,Scholar Edge,Physics,256,578,636,591
+311,Grade - 8,Scholar Edge,Biology,224,478,526,489
+312,Grade - 8,Scholar Edge,Social,384,798,878,816
+313,Grade - 8,Scholar Edge,Telugu - FL,384,618,680,632
+314,Grade - 9,Scholar Edge,English,384,689,758,705
+315,Grade - 9,Scholar Edge,Hindi - SL,304,499,549,510
+316,Grade - 9,Scholar Edge,Science,448,998,1098,1021
+317,Grade - 9,Scholar Edge,Social,448,978,1076,1000
+318,Grade - 9,Scholar Edge,Telugu - FL,424,698,768,714
+319,Grade - 10,Scholar Edge,English,720,1029,1132,1053
+320,Grade - 10,Scholar Edge,Hindi - SL,376,699,769,715
+321,Grade - 10,Scholar Edge,Physics,272,459,505,470
+322,Grade - 10,Scholar Edge,Chemistry,272,458,504,469
+323,Grade - 10,Scholar Edge,Biology,320,449,494,459
+324,Grade - 10,Scholar Edge,Geography,288,419,461,429
+325,Grade - 10,Scholar Edge,Economics,240,359,395,367
+326,Grade - 10,Scholar Edge,History,240,429,472,439
+327,Grade - 10,Scholar Edge,Civics,240,329,362,337
+328,Grade - 10,Scholar Edge,Composite Telugu,568,899,989,920
+329,Grade - 10,Scholar Edge,Telugu - FL,536,799,879,817
+330,Grade - 6,Excelpath,English,240,447,492,457
+331,Grade - 6,Excelpath,Hindi - FL,224,329,362,337
+332,Grade - 6,Excelpath,Hindi - SL,144,329,362,337
+333,Grade - 6,Excelpath,Science,272,477,525,488
+334,Grade - 6,Excelpath,Social,288,477,525,488
+335,Grade - 6,Excelpath,Telugu - FL,256,429,472,439
+336,Grade - 6,Excelpath,Telugu - SL,128,329,362,337
+337,Grade - 7,Excelpath,English,272,527,580,539
+338,Grade - 7,Excelpath,Hindi - FL,256,387,426,396
+339,Grade - 7,Excelpath,Hindi - SL,160,349,384,357
+340,Grade - 7,Excelpath,Science,304,549,604,562
+341,Grade - 7,Excelpath,Social,320,659,725,674
+342,Grade - 7,Excelpath,Telugu - FL,304,497,547,508
+343,Grade - 7,Excelpath,Telugu - SL,192,349,384,357
+344,Grade - 8,Excelpath,English,320,539,593,551
+345,Grade - 8,Excelpath,Hindi - FL,336,449,494,459
+346,Grade - 8,Excelpath,Hindi - SL,208,399,439,408
+347,Grade - 8,Excelpath,Physics,336,564,620,577
+348,Grade - 8,Excelpath,Biology,256,689,758,705
+349,Grade - 8,Excelpath,Social,384,699,769,715
+350,Grade - 8,Excelpath,Telugu - FL,336,579,637,592
+351,Grade - 8,Excelpath,Telugu - SL,200,399,439,408
+352,Grade - 9,Excelpath,English,352,594,653,608
+353,Grade - 9,Excelpath,Hindi - FL,368,589,648,603
+354,Grade - 9,Excelpath,Hindi - SL,256,449,494,459
+355,Grade - 9,Excelpath,Physics,368,614,675,628
+356,Grade - 9,Excelpath,Biology,288,687,756,703
+357,Grade - 9,Excelpath,Social,416,694,763,710
+358,Grade - 9,Excelpath,Telugu - FL,352,597,657,611
+359,Grade - 9,Excelpath,Telugu - SL,192,449,494,459
+360,Grade - 10,Excelpath,English,688,999,1099,1022
+361,Grade - 10,Excelpath,Hindi - FL,384,599,659,613
+362,Grade - 10,Excelpath,Hindi - SL,304,499,549,510
+363,Grade - 10,Excelpath,Physics,512,899,989,920
+364,Grade - 10,Excelpath,Biology,436,699,769,715
+365,Grade - 10,Excelpath,Social,640,994,1093,1017
+366,Grade - 10,Excelpath,Telugu - FL,480,799,879,817
+367,Grade - 10,Excelpath,Telugu - SL,224,499,549,510
+368,Grade - 6,Additional Book,Science - Skill Book,48,117,129,120
+369,Grade - 7,Additional Book,Science - Skill Book,48,117,129,120
+370,Grade - 8,Additional Book,Science - Skill Book,48,127,140,130
+371,Grade - 9,Additional Book,Science - Skill Book,64,147,162,150
+372,Grade - 10,Additional Book,Science - Skill Book,64,157,173,161
+373,Grade - 6,Additional Book,Science - Skill Book - TG,48,117,129,120
+374,Grade - 7,Additional Book,Science - Skill Book - TG,48,117,129,120
+375,Grade - 8,Additional Book,Science - Skill Book - TG,56,127,140,130
+376,Grade - 9,Additional Book,Science - Skill Book - TG,64,147,162,150
+377,Grade - 10,Additional Book,Science - Skill Book - TG,64,157,173,161
+378,Grade - 6,Additional Book,Social - Skill / Map Book - CBSE,56,99,109,101
+379,Grade - 7,Additional Book,Social - Skill / Map Book - CBSE,64,109,120,112
+380,Grade - 8,Additional Book,Social - Skill / Map Book - CBSE,64,119,131,122
+381,Grade - 9,Additional Book,Social - Skill / Map Book - CBSE,64,129,142,132
+382,Grade - 10,Additional Book,Social - Skill / Map Book - CBSE,72,139,153,142
+383,Grade - 6,Additional Book,Social - Skill / Map Book - AP,56,99,109,101
+384,Grade - 7,Additional Book,Social - Skill / Map Book - AP,64,109,120,112
+385,Grade - 8,Additional Book,Social - Skill / Map Book - AP,64,119,131,122
+386,Grade - 9,Additional Book,Social - Skill / Map Book - AP,64,129,142,132
+387,Grade - 10,Additional Book,Social - Skill / Map Book - AP,72,139,153,142
+388,Grade - 6,Additional Book,Social - Skill / Map Book - TG,56,99,109,101
+389,Grade - 7,Additional Book,Social - Skill / Map Book - TG,64,109,120,112
+390,Grade - 8,Additional Book,Social - Skill / Map Book - TG,64,119,131,122
+391,Grade - 9,Additional Book,Social - Skill / Map Book - TG,72,129,142,132
+392,Grade - 10,Additional Book,Social - Skill / Map Book - TG,72,139,153,142
+393,Grade - 6,Trinova,IIT-JEE / NEET Foundation Kit,,1699,1869,1738
+394,Grade - 7,Trinova,IIT-JEE / NEET Foundation Kit,,1799,1979,1840
+395,Grade - 8,Trinova,IIT-JEE / NEET Foundation Kit,,1899,2089,1943
+396,Grade - 9,Trinova,IIT-JEE / NEET Foundation Kit,,1999,2199,2045

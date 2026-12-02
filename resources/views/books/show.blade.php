@@ -113,6 +113,19 @@
                             Add to cart
                         </button>
                         @endif
+                        @php($wished = auth()->check() && auth()->user()->wishlist()->where('slug', $book['slug'])->exists())
+                        @auth
+                            <form method="post" action="{{ route('account.wishlist.toggle', $book['slug']) }}" class="wish-form">
+                                @csrf
+                                <button type="submit" class="wish-btn {{ $wished ? 'is-saved' : '' }}" aria-pressed="{{ $wished ? 'true' : 'false' }}" aria-label="Save to wishlist" data-wishlist>
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>
+                                </button>
+                            </form>
+                        @else
+                            <a href="{{ route('login', ['next' => '/books/'.$book['slug']]) }}" class="wish-btn" aria-label="Sign in to save this book to a wishlist">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg>
+                            </a>
+                        @endauth
                     </div>
                     <a href="{{ $whatsapp }}" class="btn btn--ghost buy-whatsapp" target="_blank" rel="noopener">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg>
@@ -191,6 +204,7 @@
                 <div><dt>Section</dt><dd>{{ $book['section_label'] }}</dd></div>
                 <div><dt>Subject</dt><dd>{{ $book['subject'] }}</dd></div>
                 <div><dt>Book type</dt><dd>{{ $book['type'] }}</dd></div>
+                @if (! empty($book['pages']))<div><dt>Pages</dt><dd>{{ $book['pages'] }}</dd></div>@endif
                 <div><dt>Language</dt><dd>{{ $book['language'] }}</dd></div>
             </dl>
         </div>

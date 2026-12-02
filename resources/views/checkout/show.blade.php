@@ -1,6 +1,9 @@
 @extends('layouts.app', ['title' => 'Checkout | '.config('site.full_name'), 'noindex' => true])
 
-@php($method = old('payment_method', $onlineEnabled ? 'online' : 'cod'))
+@php
+    $method = old('payment_method', $onlineEnabled ? 'online' : 'cod');
+    $addressChoice = (string) old('address_id', $addresses->first()?->id ?? 'new');
+@endphp
 
 @section('content')
     @include('partials.page-head', [
@@ -19,13 +22,20 @@
                 <div class="form-alert" role="alert">Please check the highlighted fields and try again.</div>
             @endif
 
+            @guest
+                <div class="checkout-signin">
+                    <p><strong>Have an account?</strong> Sign in to use saved addresses and keep this order in your history.</p>
+                    <a href="{{ route('login', ['next' => '/checkout']) }}" class="btn btn--ghost">Sign in</a>
+                </div>
+            @endguest
+
             <fieldset class="checkout-step">
                 <legend><span>1</span> Contact</legend>
                 <div class="form-grid">
                     @foreach ([['name', 'Full name', 'text', 'autocomplete="name"'], ['phone', 'Mobile number', 'tel', 'autocomplete="tel-national" inputmode="numeric" maxlength="10"'], ['email', 'Email', 'email', 'autocomplete="email"']] as [$name, $label, $type, $attrs])
                         <div class="field {{ $name === 'email' ? 'field--wide' : '' }} {{ $errors->has($name) ? 'has-error' : '' }}">
                             <label for="c-{{ $name }}">{{ $label }}<span aria-hidden="true"> *</span></label>
-                            <input id="c-{{ $name }}" type="{{ $type }}" name="{{ $name }}" value="{{ old($name) }}" class="field-input" required {!! $attrs !!} @error($name) aria-invalid="true" aria-describedby="c-{{ $name }}-error" @enderror>
+                            <input id="c-{{ $name }}" type="{{ $type }}" name="{{ $name }}" value="{{ old($name, $prefill[$name] ?? '') }}" class="field-input" required {!! $attrs !!} @error($name) aria-invalid="true" aria-describedby="c-{{ $name }}-error" @enderror>
                             @error($name)<span class="field-error" id="c-{{ $name }}-error">{{ $message }}</span>@enderror
                             @if ($name === 'email' && ! $errors->has('email'))<span class="field-hint">We send the order confirmation here.</span>@endif
                         </div>
@@ -35,7 +45,24 @@
 
             <fieldset class="checkout-step">
                 <legend><span>2</span> Delivery address</legend>
-                <div class="form-grid">
+                @if ($addresses->isNotEmpty())
+                    <div class="saved-addresses" data-address-picker>
+                        @foreach ($addresses as $address)
+                            <label class="saved-address">
+                                <input type="radio" name="address_id" value="{{ $address->id }}" @checked($addressChoice === (string) $address->id)>
+                                <span class="saved-address-body">
+                                    <strong>{{ $address->name }} <span class="chip">{{ $address->label }}</span></strong>
+                                    <small>{{ $address->oneLine() }} · {{ $address->phone }}</small>
+                                </span>
+                            </label>
+                        @endforeach
+                        <label class="saved-address">
+                            <input type="radio" name="address_id" value="new" @checked($addressChoice === 'new')>
+                            <span class="saved-address-body"><strong>Deliver to a new address</strong></span>
+                        </label>
+                    </div>
+                @endif
+                <div class="form-grid" data-new-address @if ($addresses->isNotEmpty() && $addressChoice !== 'new') hidden @endif>
                     @foreach ([['address_line1', 'House, street, area', true, 'autocomplete="address-line1"'], ['address_line2', 'Landmark (optional)', false, 'autocomplete="address-line2"']] as [$name, $label, $req, $attrs])
                         <div class="field field--wide {{ $errors->has($name) ? 'has-error' : '' }}">
                             <label for="c-{{ $name }}">{{ $label }}@if ($req)<span aria-hidden="true"> *</span>@endif</label>
@@ -63,6 +90,11 @@
                         </select>
                         @error('state')<span class="field-error">{{ $message }}</span>@enderror
                     </div>
+                    @auth
+                        <label class="check field--wide"><input type="checkbox" name="save_address" value="1" @checked(old('save_address', true))> <span>Save this address to my account</span></label>
+                    @endauth
+                </div>
+                <div class="form-grid" style="margin-top: 26px">
                     <div class="field field--wide">
                         <label for="c-notes">Delivery notes (optional)</label>
                         <textarea id="c-notes" name="notes" rows="2" class="field-input">{{ old('notes') }}</textarea>

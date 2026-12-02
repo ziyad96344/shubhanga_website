@@ -2,9 +2,14 @@
 
 namespace App\Support;
 
+use App\Models\User;
+
 /**
  * Session cart. Stores only slug => quantity; names and prices always come
  * from the catalogue, so a visitor can never change what they pay.
+ *
+ * For a signed-in customer the same array is also saved on the user row,
+ * so the cart follows them to another device and survives logging out.
  */
 class Cart
 {
@@ -21,7 +26,7 @@ class Cart
     {
         $cart = static::raw();
         $cart[$slug] = min(self::MAX_QTY, ($cart[$slug] ?? 0) + max(1, $qty));
-        session([self::KEY => $cart]);
+        static::put($cart);
     }
 
     public static function set(string $slug, int $qty): void
@@ -32,12 +37,40 @@ class Cart
         } else {
             $cart[$slug] = min(self::MAX_QTY, $qty);
         }
-        session([self::KEY => $cart]);
+        static::put($cart);
     }
 
     public static function clear(): void
     {
-        session()->forget(self::KEY);
+        static::put([]);
+    }
+
+    private static function put(array $cart): void
+    {
+        session([self::KEY => $cart]);
+
+        $user = auth()->user();
+        if ($user && ! $user->isAdmin()) {
+            $user->forceFill(['cart' => $cart ?: null])->saveQuietly();
+        }
+    }
+
+    /**
+     * On sign-in, combine the cart built as a guest with the one saved on
+     * the account (higher quantity wins), and keep both copies in step.
+     */
+    public static function mergeForUser(User $user): void
+    {
+        if ($user->isAdmin()) {
+            return;
+        }
+
+        $merged = (array) ($user->cart ?? []);
+        foreach (static::raw() as $slug => $qty) {
+            $merged[$slug] = min(self::MAX_QTY, max((int) $qty, (int) ($merged[$slug] ?? 0)));
+        }
+
+        static::put($merged);
     }
 
     public static function freeFrom(): int

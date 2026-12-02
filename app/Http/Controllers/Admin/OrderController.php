@@ -3,11 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Book;
 use App\Models\Order;
+use App\Support\Orders;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
@@ -36,7 +34,7 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
-        $order->load('items');
+        $order->load('items', 'user');
 
         return view('admin.orders.show', compact('order'));
     }
@@ -50,16 +48,26 @@ class OrderController extends Controller
             'admin_notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $order->load('items');
         $was = $order->status;
+
         $updates = [
-            'status' => $data['status'],
             'tracking_number' => $data['tracking_number'] ?? null,
             'admin_notes' => $data['admin_notes'] ?? null,
         ];
         if (! empty($data['payment_status'])) {
             $updates['payment_status'] = $data['payment_status'];
         }
+        $order->update($updates);
 
+        // Cancelling restocks, releases the coupon, refunds online payments and emails the customer.
+        if ($data['status'] === 'cancelled' && $was !== 'cancelled') {
+            Orders::cancel($order, 'Cancelled by the store');
+
+            return back()->with('success', 'Order '.$order->number.' cancelled.'.($order->payment_status === 'refunded' ? ' Refund started on Razorpay.' : ''));
+        }
+
+        $updates = ['status' => $data['status']];
         if ($data['status'] === 'shipped' && ! $order->shipped_at) {
             $updates['shipped_at'] = now();
         }
@@ -67,56 +75,32 @@ class OrderController extends Controller
             $updates['delivered_at'] = now();
             if ($order->payment_method === 'cod') {
                 $updates['payment_status'] = 'paid';
+                $updates['paid_at'] = now();
             }
+        }
+        if ($was === 'cancelled' && $data['status'] !== 'cancelled') {
+            $updates['cancelled_at'] = null;
+            Orders::moveStock($order, -1);
         }
 
         $order->update($updates);
 
-        // Cancelling puts the stock back; un-cancelling takes it again.
-        if ($was !== 'cancelled' && $order->status === 'cancelled') {
-            $this->moveStock($order, +1);
-        } elseif ($was === 'cancelled' && $order->status !== 'cancelled') {
-            $this->moveStock($order, -1);
-        }
-
-        if ($was !== $order->status && in_array($order->status, ['packed', 'shipped', 'delivered', 'cancelled'], true)) {
-            $this->notifyCustomer($order);
+        if ($was !== $order->status) {
+            Orders::notifyStatus($order);
         }
 
         return back()->with('success', 'Order '.$order->number.' updated: '.$order->statusLabel().'.');
     }
 
-    private function moveStock(Order $order, int $direction): void
+    /** Full refund of an online payment through Razorpay. */
+    public function refund(Order $order)
     {
-        foreach ($order->items as $item) {
-            $book = Book::where('slug', $item->slug)->first();
-            if (! $book) {
-                continue;
-            }
-            if ($direction > 0) {
-                $book->increment('stock', $item->qty);
-                $book->decrement('sold_count', min($item->qty, $book->sold_count));
-            } else {
-                $book->decrement('stock', min($item->qty, $book->stock));
-                $book->increment('sold_count', $item->qty);
-            }
+        if (! $order->isPaid() || $order->payment_method !== 'online') {
+            return back()->with('error', 'Only paid online orders can be refunded here.');
         }
-    }
 
-    private function notifyCustomer(Order $order): void
-    {
-        $lines = [
-            'packed' => 'Your order is packed and will be handed to the courier soon.',
-            'shipped' => 'Your order is on its way.'.($order->tracking_number ? ' Tracking number: '.$order->tracking_number.'.' : ''),
-            'delivered' => 'Your order has been delivered. Thank you for choosing Shubhanga.',
-            'cancelled' => 'Your order has been cancelled. If you paid online, the refund will reach you in 5 to 7 working days.',
-        ];
-
-        try {
-            Mail::raw("Hello {$order->name},\n\n{$lines[$order->status]}\n\nOrder {$order->number}\nTrack it any time: ".route('orders.track'),
-                fn ($m) => $m->to($order->email, $order->name)->subject("Order {$order->number}: ".$order->statusLabel()));
-        } catch (\Throwable $e) {
-            Log::warning('Order status mail failed', ['order' => $order->number, 'error' => $e->getMessage()]);
-        }
+        return Orders::refund($order)
+            ? back()->with('success', 'Refund of ₹'.number_format($order->total).' started on Razorpay.')
+            : back()->with('error', 'Razorpay did not accept the refund. Check the Razorpay dashboard; a note was added to the order.');
     }
 }

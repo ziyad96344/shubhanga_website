@@ -26,9 +26,31 @@
             <button type="button" class="icon-btn" aria-label="Search books" aria-expanded="false" aria-controls="site-search" data-search-open>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             </button>
-            <a href="{{ route('orders.track') }}" class="icon-btn account-link" aria-label="Track your order">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-            </a>
+            @auth
+                <div class="account-menu" data-account-menu>
+                    <button type="button" class="icon-btn account-link is-signed-in" aria-label="My account" aria-expanded="false" aria-controls="account-pop" data-account-toggle>
+                        <span class="account-initial" aria-hidden="true">{{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
+                    </button>
+                    <div class="account-pop" id="account-pop" hidden data-account-pop>
+                        <p class="account-pop-name">{{ auth()->user()->name }}<small>{{ auth()->user()->email }}</small></p>
+                        @if (auth()->user()->isAdmin())
+                            <a href="{{ route('admin.dashboard') }}">Admin panel</a>
+                        @endif
+                        <a href="{{ route('account.dashboard') }}">My account</a>
+                        <a href="{{ route('account.orders') }}">Orders</a>
+                        <a href="{{ route('account.wishlist') }}">Wishlist</a>
+                        <a href="{{ route('account.addresses') }}">Addresses</a>
+                        <form method="post" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit">Sign out</button>
+                        </form>
+                    </div>
+                </div>
+            @else
+                <a href="{{ route('login') }}" class="icon-btn account-link" aria-label="Sign in or create an account">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+                </a>
+            @endauth
             <button type="button" class="icon-btn" aria-label="Open cart" data-cart-open>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 7h14l-1.2 12.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>
                 <span class="cart-count" data-cart-count>0</span>
@@ -54,9 +76,9 @@
     </div>
 
     @php
-        $bookCount = count($catalog['books']);
+        $bookCount = \App\Support\Catalog::books()->count();
         $gradeGroups = [
-            'Pre-primary' => ['Nursery', 'PP1', 'PP2'],
+            'Pre-primary' => ['Play Group', 'Nursery', 'PP1', 'PP2'],
             'Primary' => ['1', '2', '3', '4', '5'],
             'Middle and high' => ['6', '7', '8', '9', '10'],
         ];
@@ -101,7 +123,9 @@
             </div>
             <div class="mega-item mega-side">
                 <a href="{{ route('books.index', ['section' => 'CBSE High School']) }}" class="mega-feature">
-                    <x-book-cover :book="\App\Support\Catalog::books()->firstWhere('series', 'Smart Scores')" />
+                    @if ($featured = \App\Support\Catalog::books()->firstWhere('series', 'Smart Scores'))
+                        <x-book-cover :book="$featured" />
+                    @endif
                     <p><strong>Smart Scores</strong>CBSE practice books, Grades 6 to 10.</p>
                 </a>
                 <a href="{{ route('books.index') }}" class="link-arrow mega-all">All {{ $bookCount }} books
@@ -128,6 +152,12 @@
         <a href="{{ route('blog.index') }}">Blog</a>
         <a href="{{ route('about') }}">About us</a>
         <a href="{{ route('forms.show', 'contact') }}">Contact</a>
+        @auth
+            <a href="{{ route('account.dashboard') }}">My account</a>
+        @else
+            <a href="{{ route('login') }}">Sign in</a>
+        @endauth
+        <a href="{{ route('orders.track') }}">Track order</a>
     </nav>
     <div class="classes">
         @foreach ($catalog['classes'] as $class)
