@@ -18,7 +18,9 @@ Artisan::command('orders:expire-unpaid {--hours=6}', function () {
         ->get();
 
     foreach ($orders as $order) {
-        Orders::cancel($order, 'Payment not completed', notify: false);
+        // Re-checked on the locked row: a payment may have landed since the query.
+        Orders::cancel($order, 'Payment not completed', notify: false,
+            onlyIf: fn (Order $fresh) => $fresh->status === 'awaiting_payment' && $fresh->payment_status !== 'paid');
     }
 
     $this->info($orders->count().' unpaid '.str('order')->plural($orders->count()).' cancelled.');

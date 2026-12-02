@@ -10,7 +10,10 @@ use App\Support\Cart;
 use App\Support\Catalog;
 use App\Support\Orders;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 
@@ -243,9 +246,23 @@ class AccountController extends Controller
             'password.confirmed' => 'The two passwords do not match.',
         ]);
 
-        $request->user()->update(['password' => Hash::make($request->password)]);
+        $user = $request->user();
+        $user->forceFill([
+            'password' => Hash::make($request->password),
+            'remember_token' => Str::random(60),
+        ])->save();
 
-        return back()->with('status', 'Password changed.');
+        // Sign out every other device: drop their sessions and keep this one on a new id.
+        if (config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $user->id)
+                ->where('id', '!=', $request->session()->getId())
+                ->delete();
+        }
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return back()->with('status', 'Password changed. You have been signed out on other devices.');
     }
 
     /* ---------------- Wishlist ---------------- */

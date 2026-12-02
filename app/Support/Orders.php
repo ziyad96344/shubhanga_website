@@ -54,13 +54,23 @@ class Orders
      * Cancels an order: stock goes back, coupon use is released, an online
      * payment is refunded through Razorpay, and the customer is told.
      */
-    public static function cancel(Order $order, string $reason, bool $notify = true): void
+    public static function cancel(Order $order, string $reason, bool $notify = true, ?\Closure $onlyIf = null): void
     {
         if ($order->status === 'cancelled') {
             return;
         }
 
-        DB::transaction(function () use ($order, $reason) {
+        // Re-read the row under a lock so a payment (webhook or verify) landing
+        // at the same moment is seen here and the refund decision below uses
+        // the fresh state. $onlyIf lets a caller (the unpaid-order expiry)
+        // re-check its own condition on that locked row.
+        $cancelled = DB::transaction(function () use ($order, $reason, $onlyIf) {
+            $fresh = Order::whereKey($order->getKey())->lockForUpdate()->first();
+            if (! $fresh || $fresh->status === 'cancelled' || ($onlyIf && ! $onlyIf($fresh))) {
+                return false;
+            }
+            $order->setRawAttributes($fresh->getAttributes(), true);
+
             $order->update([
                 'status' => 'cancelled',
                 'cancelled_at' => now(),
@@ -70,7 +80,15 @@ class Orders
             if ($order->coupon_code) {
                 \App\Models\Coupon::where('code', $order->coupon_code)->where('used_count', '>', 0)->decrement('used_count');
             }
+
+            return true;
         });
+
+        if (! $cancelled) {
+            $order->refresh();
+
+            return;
+        }
 
         if ($order->isPaid() && $order->payment_method === 'online') {
             static::refund($order);
