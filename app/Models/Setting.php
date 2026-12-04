@@ -36,6 +36,26 @@ class Setting extends Model
         ],
     ];
 
+    /**
+     * Creates any missing setting row, filled with its current config value,
+     * so the admin settings page works on a database that was never seeded.
+     */
+    public static function ensureRows(): void
+    {
+        $order = 0;
+        foreach (self::DEFINITIONS as $group => $fields) {
+            foreach ($fields as $key => [$label, $type, $configKey]) {
+                static::firstOrCreate(['key' => $key], [
+                    'group' => $group,
+                    'label' => $label,
+                    'type' => $type,
+                    'value' => (string) config($configKey),
+                    'sort_order' => ++$order,
+                ]);
+            }
+        }
+    }
+
     /** Copies saved settings over the config defaults. Called once per request. */
     public static function applyToConfig(): void
     {

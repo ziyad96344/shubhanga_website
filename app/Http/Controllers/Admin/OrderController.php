@@ -51,6 +51,11 @@ class OrderController extends Controller
         $order->load('items');
         $was = $order->status;
 
+        // A refunded order has had its money sent back: reopening it would ship books nobody paid for.
+        if ($was === 'cancelled' && $data['status'] !== 'cancelled' && ($order->payment_status === 'refunded' || $order->razorpay_refund_id)) {
+            return back()->with('error', 'This order was refunded, so it cannot be reopened. Ask the customer to place a new order.');
+        }
+
         $updates = [
             'tracking_number' => $data['tracking_number'] ?? null,
             'admin_notes' => $data['admin_notes'] ?? null,

@@ -36,7 +36,7 @@
                 <div class="chart">
                     @foreach ($daily as $day)
                         <div class="chart-bar" style="--h: {{ max(2, round($day->revenue / $max * 100)) }}%">
-                            <span>{{ \Carbon\Carbon::parse($day->day)->format('d M') }}: ₹{{ number_format($day->revenue) }}, {{ $day->orders }} orders</span>
+                            <span>{{ \Carbon\Carbon::parse($day->day)->format('d M') }}: ₹{{ number_format($day->revenue) }}, {{ $day->orders }} {{ Str::plural('order', $day->orders) }}</span>
                         </div>
                     @endforeach
                 </div>

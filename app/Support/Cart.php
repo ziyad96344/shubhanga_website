@@ -106,7 +106,7 @@ class Cart
                 'id' => $slug,
                 'name' => $book['name'],
                 'meta' => $book['class_label'].', '.$book['board_label'],
-                'image' => $book['image'],
+                'image' => $book['image'] ?: asset('images/books/placeholder.webp'),
                 'url' => route('books.show', $slug),
                 'price' => $book['price'],
                 'qty' => $qty,

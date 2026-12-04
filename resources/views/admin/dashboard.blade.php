@@ -49,7 +49,7 @@
         <section class="card">
             <div class="card-head">
                 <h2>Revenue, <em>last 30 days</em></h2>
-                <span class="muted">₹{{ number_format($chart->sum('revenue')) }} · {{ $chart->sum('orders') }} orders</span>
+                <span class="muted">₹{{ number_format($chart->sum('revenue')) }} · {{ $chart->sum('orders') }} {{ Str::plural('order', $chart->sum('orders')) }}</span>
             </div>
             <div class="chart">
                 @foreach ($chart as $day)

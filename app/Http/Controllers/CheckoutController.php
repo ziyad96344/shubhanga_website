@@ -132,7 +132,12 @@ class CheckoutController extends Controller
             ]);
 
             if ($couponCode) {
-                Coupon::where('code', $couponCode)->increment('used_count');
+                // Re-checked under a lock so two orders at once cannot go past the use limit.
+                $coupon = Coupon::where('code', $couponCode)->lockForUpdate()->first();
+                if (! $coupon || ($coupon->max_uses && $coupon->used_count >= $coupon->max_uses)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['coupon_code' => 'This coupon has just been fully used. Remove it to continue.']);
+                }
+                $coupon->increment('used_count');
             }
 
             foreach ($cart['items'] as $item) {

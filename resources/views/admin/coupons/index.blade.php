@@ -17,7 +17,7 @@
                     <thead><tr><th>Code</th><th>Discount</th><th>Minimum cart</th><th>Used</th><th>Expires</th><th>Status</th><th></th></tr></thead>
                     <tbody>
                         @foreach ($coupons as $coupon)
-                            @php($expired = $coupon->expires_at && $coupon->expires_at->isPast())
+                            @php($expired = $coupon->expires_at && $coupon->expires_at->copy()->endOfDay()->isPast())
                             <tr>
                                 <td><span class="strong" style="font-family: ui-monospace, monospace; letter-spacing: .06em;">{{ $coupon->code }}</span></td>
                                 <td>{{ $coupon->label() }}</td>

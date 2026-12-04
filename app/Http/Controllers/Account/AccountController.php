@@ -63,7 +63,8 @@ class AccountController extends Controller
 
         return view('account.orders.show', [
             'order' => $order->load('items'),
-            'justPlaced' => $request->boolean('placed'),
+            // The thank-you banner only for an order that is still live (a cancel redirects back to this URL).
+            'justPlaced' => $request->boolean('placed') && $order->status !== 'cancelled',
         ]);
     }
 

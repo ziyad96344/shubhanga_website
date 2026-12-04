@@ -13,6 +13,8 @@ class BookController extends Controller
 {
     public function index(Request $request)
     {
+        // Remember the list page and filters so saving a book comes back here.
+        $request->session()->put('admin.books.list', $request->fullUrl());
         $query = Book::query();
 
         if ($request->filled('search')) {
@@ -37,7 +39,7 @@ class BookController extends Controller
         };
 
         return view('admin.books.index', [
-            'books' => $query->orderBy('sort_order')->orderBy('id')->paginate(25)->withQueryString(),
+            'books' => $query->orderByDesc('is_active')->orderBy('sort_order')->orderBy('id')->paginate(25)->withQueryString(),
             'options' => $this->options(),
         ]);
     }
@@ -54,7 +56,7 @@ class BookController extends Controller
         $book = Book::create($data);
         $this->saveCover($request, $book);
 
-        return redirect()->route('admin.books.index')->with('success', 'Book “'.$book->displayName().'” added.');
+        return redirect()->to($this->listUrl())->with('success', 'Book “'.$book->displayName().'” added.');
     }
 
     public function edit(Book $book)
@@ -67,7 +69,7 @@ class BookController extends Controller
         $book->update($this->validated($request, $book));
         $this->saveCover($request, $book);
 
-        return redirect()->route('admin.books.index')->with('success', 'Book “'.$book->displayName().'” updated.');
+        return redirect()->to($this->listUrl())->with('success', 'Book “'.$book->displayName().'” updated.');
     }
 
     public function destroy(Book $book)
@@ -104,10 +106,11 @@ class BookController extends Controller
             'price' => ['required', 'integer', 'min:0', 'max:100000', 'lte:mrp'],
             'stock' => ['required', 'integer', 'min:0', 'max:1000000'],
             'badge' => ['nullable', 'string', 'max:30'],
+            'pages' => ['nullable', 'integer', 'min:1', 'max:5000'],
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ], ['price.lte' => 'Price cannot be more than the MRP.', 'boards.required' => 'Pick at least one board.']);
 
-        $data['slug'] = $data['slug'] ?: Str::slug(trim($data['title'].' '.$data['subject'].' class '.$data['class']));
+        $data['slug'] = ($data['slug'] ?? null) ?: Str::slug(trim($data['title'].' '.($data['subject'] ?? '').' class '.$data['class']));
         $data['is_new'] = $request->boolean('is_new');
         $data['is_active'] = $request->boolean('is_active');
         unset($data['cover']);
@@ -134,6 +137,11 @@ class BookController extends Controller
         imagewebp($image, public_path($path), 82);
 
         $book->update(['image' => $path.'?v='.time(), 'cover_pending' => false]);
+    }
+
+    private function listUrl(): string
+    {
+        return session('admin.books.list', route('admin.books.index'));
     }
 
     private function options(): array

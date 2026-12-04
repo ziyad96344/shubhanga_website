@@ -2,7 +2,7 @@
 
 @section('title', 'Customers')
 @section('crumb', 'People')
-@section('heading')Customers@endsection
+@section('heading', 'Customers')
 
 @section('content')
     <form method="get" class="card card-pad toolbar">
@@ -37,5 +37,36 @@
             </div>
         @endif
         @include('admin.partials.pager', ['paginator' => $customers])
+    </section>
+
+    <section class="card">
+        <div class="card-head">
+            <h2>Registered <em>accounts</em></h2>
+            <span class="muted">{{ number_format($accountCount) }} in all{{ $accountCount > $accounts->count() ? ', newest '.$accounts->count().' shown' : '' }}</span>
+        </div>
+        @if ($accounts->isEmpty())
+            <div class="empty"><h3>No accounts yet</h3><p>People who sign up on the website appear here, even before they order.</p></div>
+        @else
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Account</th><th class="num">Orders</th><th>Signed up</th><th>Last sign in</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach ($accounts as $account)
+                            <tr>
+                                <td><span class="strong">{{ $account->name }}</span><div class="muted">{{ $account->phone }} · {{ $account->email }}</div></td>
+                                <td class="num">{{ $account->orders_count }}</td>
+                                <td>{{ $account->created_at->format('d M Y') }}</td>
+                                <td>{{ $account->last_login_at?->format('d M Y') ?? 'Never' }}</td>
+                                <td>
+                                    @if ($account->orders_count && $account->phone)
+                                        <div class="row-actions"><a href="{{ route('admin.customers.show', $account->phone) }}" class="icon-btn" title="Open"><x-admin.icon name="arrow-right" size="15" /></a></div>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
     </section>
 @endsection

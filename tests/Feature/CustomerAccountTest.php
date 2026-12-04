@@ -151,6 +151,20 @@ class CustomerAccountTest extends TestCase
 
         $this->assertSame('cancelled', $order->fresh()->status);
         $this->assertSame(10, $this->book->fresh()->stock);
+
+        // Back on the just-placed URL, a cancelled order shows no thank-you banner.
+        $this->get(route('account.orders.show', [$order->number, 'placed' => 1]))
+            ->assertOk()
+            ->assertDontSee('Your order is confirmed.');
+    }
+
+    public function test_hidden_book_link_moves_to_its_grade_list(): void
+    {
+        $this->book->update(['is_active' => false]);
+        \App\Support\Catalog::flush();
+
+        $this->get('/books/'.$this->book->slug)->assertRedirect(route('books.index', ['class' => $this->book->class]))->assertStatus(301);
+        $this->get('/books/no-such-book')->assertNotFound();
     }
 
     public function test_packed_order_cannot_be_cancelled_by_customer(): void

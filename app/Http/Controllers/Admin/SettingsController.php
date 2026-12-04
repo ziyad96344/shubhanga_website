@@ -12,6 +12,8 @@ class SettingsController extends Controller
 
     public function index()
     {
+        Setting::ensureRows();
+
         return view('admin.settings', [
             'settings' => Setting::orderBy('sort_order')->get()->groupBy('group'),
             'groups' => self::GROUPS,
@@ -20,6 +22,7 @@ class SettingsController extends Controller
 
     public function update(Request $request)
     {
+        Setting::ensureRows();
         $rules = [];
         foreach (Setting::DEFINITIONS as $fields) {
             foreach ($fields as $key => [$label, $type]) {

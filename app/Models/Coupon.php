@@ -28,7 +28,8 @@ class Coupon extends Model
 
         return match (true) {
             ! $coupon || ! $coupon->is_active => [null, 'This coupon code is not valid.'],
-            $coupon->expires_at && $coupon->expires_at->isPast() => [null, 'This coupon has expired.'],
+            // "Expires on" is a date: the coupon works until the end of that day.
+            $coupon->expires_at && $coupon->expires_at->copy()->endOfDay()->isPast() => [null, 'This coupon has expired.'],
             $coupon->max_uses && $coupon->used_count >= $coupon->max_uses => [null, 'This coupon has been fully used.'],
             $coupon->min_cart_value && $subtotal < $coupon->min_cart_value => [null, 'Add books worth ₹'.number_format($coupon->min_cart_value).' or more to use this coupon.'],
             default => [$coupon, null],

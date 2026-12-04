@@ -100,7 +100,15 @@ class BookController extends Controller
 
     public function show(string $slug)
     {
-        $book = Catalog::find($slug) ?? abort(404);
+        $book = Catalog::find($slug);
+
+        // A book taken off the site (old catalogue) keeps its links working:
+        // they move permanently to that grade's book list instead of a 404.
+        if (! $book) {
+            $hidden = \App\Models\Book::where('slug', $slug)->where('is_active', false)->first() ?? abort(404);
+
+            return redirect()->route('books.index', $hidden->class ? ['class' => $hidden->class] : [], 301);
+        }
 
         $related = Catalog::books()
             ->where('slug', '!=', $book['slug'])

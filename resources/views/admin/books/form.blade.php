@@ -102,11 +102,16 @@
                         <small>At 0 the website shows “Out of stock”.</small>
                     </div>
                 </div>
-                <div class="form-row">
+                <div class="form-row" style="--cols: 3">
                     <div class="field">
                         <label for="badge">Badge</label>
                         <input id="badge" name="badge" value="{{ old('badge', $book->badge) }}" class="input" list="badges" placeholder="e.g. New, Best seller">
                         <datalist id="badges"><option value="New"><option value="Best seller"><option value="Bundle"></datalist>
+                    </div>
+                    <div class="field">
+                        <label for="pages">Pages</label>
+                        <input id="pages" type="number" min="1" name="pages" value="{{ old('pages', $book->pages) }}" class="input" placeholder="Leave empty for kits">
+                        @error('pages')<span class="field-error">{{ $message }}</span>@enderror
                     </div>
                     <div class="field">
                         <label for="slug">Web address</label>

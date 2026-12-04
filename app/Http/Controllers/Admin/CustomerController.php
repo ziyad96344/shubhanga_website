@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 /**
@@ -23,7 +24,18 @@ class CustomerController extends Controller
             $query->havingRaw('MAX(name) LIKE ? OR MAX(email) LIKE ? OR phone LIKE ?', [$term, $term, $term]);
         }
 
-        return view('admin.customers.index', ['customers' => $query->orderByDesc('last_order')->paginate(25)->withQueryString()]);
+        // Website accounts, including people who signed up but have not ordered yet.
+        $accounts = User::where('role', '!=', 'admin')->withCount('orders')->latest();
+        if ($request->filled('search')) {
+            $term = '%'.$request->search.'%';
+            $accounts->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('email', 'like', $term)->orWhere('phone', 'like', $term));
+        }
+
+        return view('admin.customers.index', [
+            'customers' => $query->orderByDesc('last_order')->paginate(25)->withQueryString(),
+            'accounts' => $accounts->take(50)->get(),
+            'accountCount' => User::where('role', '!=', 'admin')->count(),
+        ]);
     }
 
     public function show(string $phone)
