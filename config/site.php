@@ -32,15 +32,15 @@ return [
     ],
 
     'contact' => [
-        'address' => '3rd & 4th Floor, Balaji Empire, Jayabheri Enclave, Gachibowli, Hyderabad, Telangana 500032',
+        'address' => 'Hyderabad, India',
         'email' => 'info@shubhanga.co.in',
         'order_email' => 'order@shubhanga.co.in',
         // Working hours are not on the current site: confirm with the client.
         'hours' => 'Monday to Saturday, 9:30 am to 6:30 pm',
         'phones' => [
             ['label' => 'General enquiries', 'number' => '+91 90323 92424'],
-            ['label' => 'Orders and schools', 'number' => '+91 78930 72424'],
-            ['label' => 'Specimen copies', 'number' => '+91 78930 72424'],
+            ['label' => 'Orders and schools', 'number' => '+91 99892 79988'],
+            ['label' => 'Specimen copies', 'number' => '+91 90323 92424'],
         ],
     ],
 

@@ -106,14 +106,14 @@ return [
 
     // Regional order desks from the contact page (shown on /bookshops).
     'bookshops' => [
-        ['name' => 'Karnataka order desk', 'city' => 'Karnataka', 'state' => 'Karnataka', 'address' => 'Orders and dealer enquiries for Karnataka schools', 'phone' => '+91 78930 72424'],
-        ['name' => 'Andhra Pradesh order desk', 'city' => 'Andhra Pradesh', 'state' => 'Andhra Pradesh', 'address' => 'Orders and dealer enquiries for Andhra Pradesh schools', 'phone' => '+91 78930 72424'],
-        ['name' => 'Telangana order desk', 'city' => 'Hyderabad', 'state' => 'Telangana', 'address' => '3rd & 4th Floor, Balaji Empire, Jayabheri Enclave, Gachibowli', 'phone' => '+91 78930 72424'],
-        ['name' => 'CBSE schools desk', 'city' => 'All India', 'state' => 'CBSE schools', 'address' => 'Orders for CBSE schools across India', 'phone' => '+91 78930 72424'],
-        ['name' => 'Tamil Nadu order desk', 'city' => 'Tamil Nadu', 'state' => 'Tamil Nadu', 'address' => 'Orders and dealer enquiries for Tamil Nadu schools', 'phone' => '+91 78930 72424'],
-        ['name' => 'Kerala order desk', 'city' => 'Kerala', 'state' => 'Kerala', 'address' => 'Orders and dealer enquiries for Kerala schools', 'phone' => '+91 78930 72424'],
-        ['name' => 'Maharashtra order desk', 'city' => 'Maharashtra', 'state' => 'Maharashtra', 'address' => 'Orders and dealer enquiries for Maharashtra schools', 'phone' => '+91 78930 72424'],
-        ['name' => 'Odisha order desk', 'city' => 'Odisha', 'state' => 'Odisha', 'address' => 'Orders and dealer enquiries for Odisha schools', 'phone' => '+91 78930 72424'],
+        ['name' => 'Karnataka order desk', 'city' => 'Karnataka', 'state' => 'Karnataka', 'address' => 'Orders and dealer enquiries for Karnataka schools', 'phone' => '+91 99892 79988'],
+        ['name' => 'Andhra Pradesh order desk', 'city' => 'Andhra Pradesh', 'state' => 'Andhra Pradesh', 'address' => 'Orders and dealer enquiries for Andhra Pradesh schools', 'phone' => '+91 99892 79988'],
+        ['name' => 'Telangana order desk', 'city' => 'Hyderabad', 'state' => 'Telangana', 'address' => 'Hyderabad, India', 'phone' => '+91 99892 79988'],
+        ['name' => 'CBSE schools desk', 'city' => 'All India', 'state' => 'CBSE schools', 'address' => 'Orders for CBSE schools across India', 'phone' => '+91 99892 79988'],
+        ['name' => 'Tamil Nadu order desk', 'city' => 'Tamil Nadu', 'state' => 'Tamil Nadu', 'address' => 'Orders and dealer enquiries for Tamil Nadu schools', 'phone' => '+91 99892 79988'],
+        ['name' => 'Kerala order desk', 'city' => 'Kerala', 'state' => 'Kerala', 'address' => 'Orders and dealer enquiries for Kerala schools', 'phone' => '+91 99892 79988'],
+        ['name' => 'Maharashtra order desk', 'city' => 'Maharashtra', 'state' => 'Maharashtra', 'address' => 'Orders and dealer enquiries for Maharashtra schools', 'phone' => '+91 99892 79988'],
+        ['name' => 'Odisha order desk', 'city' => 'Odisha', 'state' => 'Odisha', 'address' => 'Orders and dealer enquiries for Odisha schools', 'phone' => '+91 99892 79988'],
     ],
 
     // Article teasers from the site's blog section; bodies are short summaries.

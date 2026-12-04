@@ -48,7 +48,7 @@
                 'foundingDate' => '2024',
                 'email' => config('site.contact.email'),
                 'sameAs' => array_values(config('site.social')),
-                'address' => ['@type' => 'PostalAddress', 'streetAddress' => config('site.contact.address'), 'addressLocality' => 'Hyderabad', 'addressRegion' => 'Telangana', 'postalCode' => '500032', 'addressCountry' => 'IN'],
+                'address' => ['@type' => 'PostalAddress', 'streetAddress' => config('site.contact.address'), 'addressLocality' => 'Hyderabad', 'addressRegion' => 'Telangana', 'addressCountry' => 'IN'],
                 'contactPoint' => collect(config('site.contact.phones'))->map(fn ($p) => ['@type' => 'ContactPoint', 'telephone' => $p['number'], 'contactType' => $p['label'], 'areaServed' => 'IN'])->values()->all(),
             ],
             [
