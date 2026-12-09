@@ -32,6 +32,23 @@ class CartController extends Controller
         return $this->respond($request);
     }
 
+    /** "Buy now" on a book page: puts the book in the cart at the chosen quantity and goes straight to checkout. */
+    public function buyNow(Request $request)
+    {
+        $data = $request->validate([
+            'slug' => ['required', 'string'],
+            'qty' => ['nullable', 'integer', 'min:1', 'max:'.Cart::MAX_QTY],
+        ]);
+
+        $book = Catalog::find($data['slug']) ?? abort(404);
+        if (($book['stock'] ?? 1) <= 0) {
+            return back()->with('error', 'This book is out of stock.');
+        }
+        Cart::set($data['slug'], (int) ($data['qty'] ?? 1));
+
+        return redirect()->route('checkout.show');
+    }
+
     public function update(Request $request, string $slug)
     {
         $data = $request->validate(['qty' => ['required', 'integer', 'min:0', 'max:'.Cart::MAX_QTY]]);

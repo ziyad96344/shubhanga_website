@@ -45,6 +45,8 @@ export function initCatalogue(lenis) {
     document.querySelectorAll('[data-qty-picker]').forEach((picker) => {
         const value = picker.querySelector('[data-qty-value]');
         const addBtn = picker.parentElement.querySelector('[data-add-to-cart]');
+        // The "Buy now" form sits just after the row; it sends the same quantity.
+        const buyQty = picker.closest('.buy-row')?.parentElement.querySelector('[data-buy-qty]');
         let qty = 1;
         picker.addEventListener('click', (e) => {
             const step = e.target.closest('[data-step]');
@@ -52,6 +54,7 @@ export function initCatalogue(lenis) {
             qty = Math.min(50, Math.max(1, qty + Number(step.dataset.step)));
             value.textContent = qty;
             if (addBtn) addBtn.dataset.qty = qty;
+            if (buyQty) buyQty.value = qty;
         });
     });
 }

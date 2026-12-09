@@ -158,6 +158,18 @@ class CustomerAccountTest extends TestCase
             ->assertDontSee('Your order is confirmed.');
     }
 
+    public function test_buy_now_puts_the_book_in_the_cart_and_opens_checkout(): void
+    {
+        $this->post('/buy-now', ['slug' => 'maths-grade-3', 'qty' => 3])->assertRedirect(route('checkout.show'));
+        $this->assertSame(['maths-grade-3' => 3], session('cart'));
+
+        $this->get('/books/maths-grade-3')->assertSee('Buy now');
+
+        $this->book->update(['stock' => 0]);
+        Catalog::flush();
+        $this->post('/buy-now', ['slug' => 'maths-grade-3'])->assertSessionHas('error');
+    }
+
     public function test_hidden_book_link_moves_to_its_grade_list(): void
     {
         $this->book->update(['is_active' => false]);

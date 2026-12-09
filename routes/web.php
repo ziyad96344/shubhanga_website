@@ -23,6 +23,7 @@ Route::get('/books/{slug}', [BookController::class, 'show'])->name('books.show')
 Route::get('/cart', [CartController::class, 'show'])->name('cart.show');
 Route::get('/cart/summary', [CartController::class, 'summary'])->name('cart.summary');
 Route::post('/cart/items', [CartController::class, 'add'])->name('cart.add');
+Route::post('/buy-now', [CartController::class, 'buyNow'])->middleware('throttle:30,1')->name('cart.buy-now');
 Route::patch('/cart/items/{slug}', [CartController::class, 'update'])->name('cart.update');
 Route::delete('/cart/items/{slug}', [CartController::class, 'remove'])->name('cart.remove');
 
@@ -127,5 +128,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('settings', [Admin\SettingsController::class, 'index'])->name('settings');
         Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
+        Route::post('settings/test-mail', [Admin\SettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.test-mail');
     });
 });

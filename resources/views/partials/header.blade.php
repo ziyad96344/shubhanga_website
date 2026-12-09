@@ -19,6 +19,7 @@
                 <li><a href="{{ route('resources') }}">Free resources</a></li>
                 <li><a href="{{ route('forms.show', 'specimen-copy') }}">For teachers</a></li>
                 <li><a href="{{ route('blog.index') }}">Blog</a></li>
+                <li><a href="{{ route('forms.show', 'contact') }}">Contact</a></li>
             </ul>
         </nav>
 

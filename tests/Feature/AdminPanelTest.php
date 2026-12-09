@@ -166,6 +166,57 @@ class AdminPanelTest extends TestCase
         $this->assertNull($enquiry->fresh());
     }
 
+    public function test_smtp_and_razorpay_can_be_set_in_the_admin_and_secrets_are_encrypted(): void
+    {
+        $this->actingAs($this->admin)->put('/admin/settings', [
+            'mail_notify_to' => 'office@example.com', 'mail_host' => 'smtp.example.com', 'mail_port' => 465, 'mail_encryption' => 'ssl',
+            'mail_username' => 'office@example.com', 'mail_password' => 'smtp-pass-123', 'mail_from_address' => 'office@example.com', 'mail_from_name' => 'Shubhanga',
+            'razorpay_key' => 'rzp_test_ABC123', 'razorpay_secret' => 'secret-xyz', 'razorpay_webhook_secret' => 'hook-xyz',
+        ])->assertSessionHas('success');
+
+        $stored = Setting::pluck('value', 'key');
+        $this->assertNotSame('smtp-pass-123', $stored['mail_password']);
+        $this->assertNotSame('secret-xyz', $stored['razorpay_secret']);
+
+        Setting::applyToConfig();
+        $this->assertSame(['smtp', 'smtps', 'smtp.example.com', 465, 'smtp-pass-123'], [
+            config('mail.default'), config('mail.mailers.smtp.scheme'), config('mail.mailers.smtp.host'), config('mail.mailers.smtp.port'), config('mail.mailers.smtp.password'),
+        ]);
+        $this->assertSame(['rzp_test_ABC123', 'secret-xyz', 'hook-xyz', 'office@example.com'], [
+            config('services.razorpay.key'), config('services.razorpay.secret'), config('services.razorpay.webhook_secret'), config('site.notify_email'),
+        ]);
+        $this->assertTrue(\App\Support\Razorpay::enabled());
+
+        // Saving again with the secret fields empty keeps them; the tick box removes one.
+        $this->put('/admin/settings', ['razorpay_secret' => '', 'clear_razorpay_webhook_secret' => '1']);
+        $stored = Setting::pluck('value', 'key');
+        $this->assertSame('secret-xyz', Setting::decrypt($stored['razorpay_secret']));
+        $this->assertSame('', $stored['razorpay_webhook_secret']);
+
+        $this->put('/admin/settings', ['razorpay_key' => 'not-a-key'])->assertSessionHasErrors('razorpay_key');
+        $this->get('/admin/settings')->assertOk()->assertDontSee('smtp-pass-123')->assertDontSee('secret-xyz');
+    }
+
+    public function test_test_email_is_sent(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $this->actingAs($this->admin)->post('/admin/settings/test-mail', ['to' => 'office@example.com'])->assertSessionHas('success');
+    }
+
+    public function test_contact_form_is_saved_and_emailed_to_the_alert_address(): void
+    {
+        config(['site.notify_email' => 'alerts@example.com']);
+        $sent = [];
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSent::class, function ($event) use (&$sent) {
+            $sent[] = array_map(fn ($a) => $a->getAddress(), $event->message->getTo());
+        });
+
+        $this->post('/contact', ['name' => 'Ravi Kumar', 'email' => 'ravi@example.com', 'phone' => '9876500000', 'topic' => 'A book', 'message' => 'Do you have Grade 5 books?'])->assertRedirect(route('forms.show', 'contact'));
+
+        $this->assertDatabaseHas('enquiries', ['type' => 'contact', 'email' => 'ravi@example.com']);
+        $this->assertContains(['alerts@example.com'], $sent);
+    }
+
     public function test_settings_change_the_site(): void
     {
         $this->actingAs($this->admin)->put('/admin/settings', ['shipping_fee' => 59, 'contact_phone_2' => '+91 99999 00000'])->assertSessionHas('success');

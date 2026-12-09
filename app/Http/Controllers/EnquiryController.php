@@ -106,7 +106,7 @@ class EnquiryController extends Controller
 
         try {
             Mail::raw($lines, function ($message) use ($enquiry, $definition) {
-                $message->to(config('site.contact.email'))
+                $message->to(config('site.notify_email') ?: config('site.contact.email'))
                     ->subject('New enquiry: '.strip_tags($definition['title']).' from '.$enquiry->name);
                 if ($enquiry->email) {
                     $message->replyTo($enquiry->email, $enquiry->name);

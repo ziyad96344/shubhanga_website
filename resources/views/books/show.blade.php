@@ -103,7 +103,7 @@
                         @if (($book['stock'] ?? 1) <= 0)
                             <span class="btn buy-add is-disabled" aria-disabled="true">Out of stock</span>
                         @else
-                        <button type="button" class="btn buy-add"
+                        <button type="button" class="btn btn--ghost buy-add"
                                 data-add-to-cart
                                 data-id="{{ $book['slug'] }}"
                                 data-name="{{ $book['name'] }}"
@@ -127,9 +127,17 @@
                             </a>
                         @endauth
                     </div>
-                    <a href="{{ $whatsapp }}" class="btn btn--ghost buy-whatsapp" target="_blank" rel="noopener">
+                    @if (($book['stock'] ?? 1) > 0)
+                        <form method="post" action="{{ route('cart.buy-now') }}" class="w-full">
+                            @csrf
+                            <input type="hidden" name="slug" value="{{ $book['slug'] }}">
+                            <input type="hidden" name="qty" value="1" data-buy-qty>
+                            <button type="submit" class="btn w-full">Buy now</button>
+                        </form>
+                    @endif
+                    <a href="{{ $whatsapp }}" class="inline-flex items-center gap-2 self-start text-sm font-semibold text-ink/70 underline-offset-4 hover:text-brand hover:underline" target="_blank" rel="noopener">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.4c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg>
-                        Order on WhatsApp
+                        Questions? Ask us on WhatsApp
                     </a>
 
                     <ul class="assurances">

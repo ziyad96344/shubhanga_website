@@ -153,7 +153,7 @@ class Orders
         $link = $order->user_id ? route('account.orders.show', $order->number) : route('orders.track');
 
         static::send(fn () => [
-            Mail::raw($body, fn ($m) => $m->to(config('site.contact.email'))->subject("New order {$order->number}")->replyTo($order->email, $order->name)),
+            Mail::raw($body, fn ($m) => $m->to(config('site.notify_email') ?: config('site.contact.email'))->subject("New order {$order->number}")->replyTo($order->email, $order->name)),
             Mail::raw("Thank you for your order.\n\n{$body}\n\nView or track it: {$link}", fn ($m) => $m->to($order->email, $order->name)->subject('Your order '.$order->number.' with '.config('site.full_name'))),
         ], $order);
     }

@@ -31,6 +31,9 @@ return [
         'free_from' => 499,
     ],
 
+    // Where enquiry and new-order alerts go. Empty: the general contact email. Editable in Admin > Settings.
+    'notify_email' => env('NOTIFY_EMAIL'),
+
     'contact' => [
         'address' => 'Hyderabad, India',
         'email' => 'info@shubhanga.co.in',
