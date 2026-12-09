@@ -146,7 +146,7 @@ class OrderFlowTest extends TestCase
     public function test_online_order_emails_only_after_payment(): void
     {
         config(['services.razorpay.key' => 'rzp_test_x', 'services.razorpay.secret' => 'sec']);
-        Http::fake(['api.razorpay.com/*' => Http::response(['id' => 'order_abc'])]);
+        $this->fakeRazorpay(fn (Order $o) => ['order_id' => 'order_abc', 'amount' => $o->total * 100, 'currency' => 'INR', 'status' => 'captured']);
 
         $this->checkout(['payment_method' => 'online'])->assertRedirect();
         $order = Order::firstOrFail();
@@ -163,6 +163,144 @@ class OrderFlowTest extends TestCase
         $this->assertSame(['placed', 'paid'], [$order->fresh()->status, $order->fresh()->payment_status]);
         Mail::assertSent(OrderPlaced::class);
         Mail::assertSent(NewOrderAlert::class);
+    }
+
+    /* ---------- Payment cannot be faked from the browser ---------- */
+
+    /** Razorpay API stand-in: creating an order returns order_abc; looking up pay_1 returns what $payment gives. */
+    private function fakeRazorpay(\Closure $payment, int $lookupStatus = 200): void
+    {
+        config(['services.razorpay.key' => 'rzp_test_x', 'services.razorpay.secret' => 'sec']);
+        Http::fake(function (\Illuminate\Http\Client\Request $request) use ($payment, $lookupStatus) {
+            $url = $request->url();
+            if (str_ends_with($url, '/orders')) {
+                return Http::response(['id' => 'order_abc']);
+            }
+            if (str_ends_with($url, '/capture')) {
+                return Http::response(['id' => 'pay_1', 'status' => 'captured']);
+            }
+            if (str_contains($url, '/payments/pay_1')) {
+                return $lookupStatus === 200
+                    ? Http::response(['id' => 'pay_1'] + $payment(Order::firstOrFail()))
+                    : Http::response(['error' => 'x'], $lookupStatus);
+            }
+
+            return Http::response([], 404);
+        });
+    }
+
+    private function payOnline(array $post = []): \Illuminate\Testing\TestResponse
+    {
+        $this->checkout(['payment_method' => 'online']);
+        $order = Order::firstOrFail();
+        $this->get(route('checkout.pay', $order->number));
+
+        return $this->post(route('checkout.verify', $order->number), $post + [
+            'razorpay_payment_id' => 'pay_1', 'razorpay_order_id' => 'order_abc',
+            'razorpay_signature' => hash_hmac('sha256', 'order_abc|pay_1', 'sec'),
+        ]);
+    }
+
+    public function test_prices_sent_from_the_browser_are_ignored(): void
+    {
+        $this->checkout(['total' => 1, 'subtotal' => 1, 'price' => 1, 'shipping' => 0, 'discount' => 500]);
+
+        $order = Order::with('items')->firstOrFail();
+        $this->assertSame(600, $order->subtotal);
+        $this->assertSame(300, $order->items->first()->price);
+        $this->assertSame(0, $order->discount);
+        $this->assertSame(600 + $order->shipping, $order->total);
+    }
+
+    public function test_razorpay_is_asked_for_the_order_total_from_the_database(): void
+    {
+        $this->fakeRazorpay(fn () => []);
+        $this->checkout(['payment_method' => 'online', 'total' => 1]);
+        $order = Order::firstOrFail();
+        $this->get(route('checkout.pay', $order->number))->assertOk();
+
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/orders') && $r['amount'] === $order->total * 100);
+    }
+
+    public function test_forged_signature_does_not_mark_paid(): void
+    {
+        $this->fakeRazorpay(fn (Order $o) => ['order_id' => 'order_abc', 'amount' => $o->total * 100, 'currency' => 'INR', 'status' => 'captured']);
+        $this->payOnline(['razorpay_signature' => hash_hmac('sha256', 'order_abc|pay_1', 'guessed-secret')]);
+
+        $this->assertNotSame('paid', Order::first()->payment_status);
+        Mail::assertNotSent(OrderPlaced::class);
+    }
+
+    public function test_signature_for_another_razorpay_order_does_not_mark_paid(): void
+    {
+        $this->fakeRazorpay(fn (Order $o) => ['order_id' => 'order_other', 'amount' => $o->total * 100, 'currency' => 'INR', 'status' => 'captured']);
+        $this->payOnline(['razorpay_order_id' => 'order_other', 'razorpay_signature' => hash_hmac('sha256', 'order_other|pay_1', 'sec')]);
+
+        $this->assertNotSame('paid', Order::first()->payment_status);
+    }
+
+    public function test_payment_for_a_smaller_amount_does_not_mark_paid(): void
+    {
+        $this->fakeRazorpay(fn (Order $o) => ['order_id' => 'order_abc', 'amount' => 100, 'currency' => 'INR', 'status' => 'captured']);
+        $this->payOnline()->assertRedirect();
+
+        $this->assertSame(['awaiting_payment', 'failed'], [Order::first()->status, Order::first()->payment_status]);
+    }
+
+    public function test_failed_payment_does_not_mark_paid(): void
+    {
+        $this->fakeRazorpay(fn (Order $o) => ['order_id' => 'order_abc', 'amount' => $o->total * 100, 'currency' => 'INR', 'status' => 'failed']);
+        $this->payOnline();
+
+        $this->assertNotSame('paid', Order::first()->payment_status);
+    }
+
+    public function test_authorised_payment_is_captured_then_marked_paid(): void
+    {
+        $this->fakeRazorpay(fn (Order $o) => ['order_id' => 'order_abc', 'amount' => $o->total * 100, 'currency' => 'INR', 'status' => 'authorized']);
+        $this->payOnline();
+
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/payments/pay_1/capture'));
+        $this->assertSame('paid', Order::first()->payment_status);
+    }
+
+    public function test_when_razorpay_cannot_be_reached_the_order_waits_for_the_webhook(): void
+    {
+        $this->fakeRazorpay(fn () => [], 503);
+        $this->payOnline();
+
+        $this->assertSame('awaiting_payment', Order::first()->status);
+        $this->assertNotSame('paid', Order::first()->payment_status);
+        Mail::assertNotSent(OrderPlaced::class);
+    }
+
+    public function test_someone_else_cannot_confirm_payment_for_an_order(): void
+    {
+        $this->fakeRazorpay(fn (Order $o) => ['order_id' => 'order_abc', 'amount' => $o->total * 100, 'currency' => 'INR', 'status' => 'captured']);
+        $this->checkout(['payment_method' => 'online']);
+        $order = Order::firstOrFail();
+        $this->get(route('checkout.pay', $order->number));
+
+        // A different browser, with no link to this order.
+        $this->flushSession();
+        $this->post(route('checkout.verify', $order->number), [
+            'razorpay_payment_id' => 'pay_1', 'razorpay_order_id' => 'order_abc',
+            'razorpay_signature' => hash_hmac('sha256', 'order_abc|pay_1', 'sec'),
+        ])->assertNotFound();
+    }
+
+    public function test_webhook_with_a_forged_signature_is_refused(): void
+    {
+        config(['services.razorpay.webhook_secret' => 'whsec']);
+        $this->fakeRazorpay(fn () => []);
+        $this->checkout(['payment_method' => 'online']);
+        $order = Order::firstOrFail();
+        $this->get(route('checkout.pay', $order->number));
+
+        $body = json_encode(['event' => 'payment.captured', 'payload' => ['payment' => ['entity' => ['id' => 'pay_x', 'order_id' => 'order_abc', 'amount' => $order->total * 100]]]]);
+        $this->call('POST', route('webhooks.razorpay'), [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_RAZORPAY_SIGNATURE' => hash_hmac('sha256', $body, 'wrong')], $body)->assertStatus(400);
+
+        $this->assertNotSame('paid', $order->fresh()->payment_status);
     }
 
     public function test_checkout_message_does_not_reveal_whether_an_account_exists(): void

@@ -50,6 +50,41 @@ class Razorpay
         return $response->json('id');
     }
 
+    /**
+     * Asks Razorpay itself about a payment and checks it belongs to this order,
+     * for its full amount in rupees. An authorised payment is captured here.
+     * Returns 'ok', 'mismatch' (wrong order, amount or state) or 'unreachable'.
+     */
+    public static function confirmPayment(Order $order, string $paymentId): string
+    {
+        $response = static::http()->get('payments/'.rawurlencode($paymentId));
+        if ($response->failed()) {
+            Log::warning('Razorpay payment lookup failed', ['order' => $order->number, 'status' => $response->status()]);
+
+            return $response->status() >= 400 && $response->status() < 500 ? 'mismatch' : 'unreachable';
+        }
+
+        $payment = $response->json();
+        $amount = $order->total * 100;
+        $belongs = ($payment['order_id'] ?? null) === $order->razorpay_order_id
+            && (int) ($payment['amount'] ?? 0) === $amount
+            && ($payment['currency'] ?? null) === 'INR';
+
+        if (! $belongs) {
+            Log::warning('Razorpay payment does not match the order', ['order' => $order->number, 'payment' => $paymentId]);
+
+            return 'mismatch';
+        }
+
+        if (($payment['status'] ?? null) === 'authorized') {
+            $capture = static::http()->post('payments/'.rawurlencode($paymentId).'/capture', ['amount' => $amount, 'currency' => 'INR']);
+
+            return $capture->successful() && $capture->json('status') === 'captured' ? 'ok' : 'unreachable';
+        }
+
+        return ($payment['status'] ?? null) === 'captured' ? 'ok' : 'mismatch';
+    }
+
     /** Signature sent back by Checkout after a successful payment. */
     public static function checkPaymentSignature(string $razorpayOrderId, string $paymentId, string $signature): bool
     {

@@ -236,6 +236,24 @@ class CheckoutController extends Controller
                 ->with('payment_error', 'We could not confirm that payment. If money was taken, it will be refunded; please try again.');
         }
 
+        // The signature proves Razorpay sent this; the lookup double-checks the amount and that the money is captured.
+        $check = Razorpay::confirmPayment($order, $data['razorpay_payment_id']);
+        if ($check === 'mismatch') {
+            if (! $order->isPaid()) {
+                $order->update(['payment_status' => 'failed']);
+            }
+
+            return redirect()->route('checkout.pay', $order->number)
+                ->with('payment_error', 'We could not confirm that payment. If money was taken, it will be refunded; please try again.');
+        }
+        if ($check === 'unreachable') {
+            // Razorpay will tell us through the webhook; the order stays saved until then.
+            Cart::clear();
+
+            return redirect()->to($this->orderUrl($order))
+                ->with('status', 'Payment received. We are confirming it with the bank and will email you as soon as it is done.');
+        }
+
         Orders::markPaid($order, $data['razorpay_payment_id']);
         Cart::clear();
 

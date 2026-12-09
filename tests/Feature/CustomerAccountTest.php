@@ -271,6 +271,7 @@ class CustomerAccountTest extends TestCase
         $user = $this->customer();
         $order = $this->onlineOrder($user);
         $signature = hash_hmac('sha256', 'order_123|pay_1', 'sec');
+        Http::fake(['api.razorpay.com/v1/payments/pay_1' => Http::response(['id' => 'pay_1', 'order_id' => 'order_123', 'amount' => 60000, 'currency' => 'INR', 'status' => 'captured'])]);
 
         $this->actingAs($user)->post(route('checkout.verify', $order->number), [
             'razorpay_payment_id' => 'pay_1', 'razorpay_order_id' => 'order_123', 'razorpay_signature' => $signature,
