@@ -165,6 +165,35 @@ class OrderFlowTest extends TestCase
         Mail::assertSent(NewOrderAlert::class);
     }
 
+    public function test_checkout_message_does_not_reveal_whether_an_account_exists(): void
+    {
+        $this->checkout(['email' => 'new@example.com']);
+        $new = session('status');
+
+        User::factory()->create(['email' => 'old@example.com', 'phone' => '9000000001', 'role' => 'customer']);
+        User::factory()->create(['email' => 'boss@example.com', 'phone' => '9000000002', 'role' => 'admin']);
+        $this->checkout(['email' => 'old@example.com']);
+        $old = session('status');
+        $this->checkout(['email' => 'boss@example.com']);
+        $admin = session('status');
+
+        $strip = fn ($s) => str_replace(['new@example.com', 'old@example.com', 'boss@example.com'], '', $s);
+        $this->assertNotEmpty($new);
+        $this->assertSame($strip($new), $strip($old));
+        $this->assertSame($strip($new), $strip($admin));
+    }
+
+    public function test_customer_text_in_emails_cannot_become_a_link(): void
+    {
+        $this->checkout(['name' => 'Asha [Claim prize](https://evil.test)', 'address_line1' => '<a href="https://evil.test">x</a> 12 Lake Road']);
+        $html = (new OrderPlaced(Order::first()))->render();
+
+        foreach ([$html, (new NewOrderAlert(Order::first()))->render()] as $mail) {
+            $this->assertDoesNotMatchRegularExpression('/<a [^>]*href="https:\/\/evil\.test"/', $mail);
+            $this->assertStringContainsString('[Claim prize](https://evil.test)', $mail);
+        }
+    }
+
     public function test_status_change_emails_the_customer(): void
     {
         $this->checkout();

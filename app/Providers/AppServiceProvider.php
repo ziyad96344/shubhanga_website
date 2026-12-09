@@ -21,5 +21,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Admin > Settings values override the config defaults.
         \App\Models\Setting::applyToConfig();
+
+        // Customer-typed text (names, addresses, notes) in emails stays plain text, never a link or formatting.
+        \Illuminate\Mail\Markdown::withSecuredEncoding();
     }
 }

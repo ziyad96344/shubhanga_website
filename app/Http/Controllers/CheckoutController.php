@@ -179,9 +179,10 @@ class CheckoutController extends Controller
         if ($accountCreated) {
             // Not signed in here: nothing proves this person owns the email. The emailed link to choose a password is that proof.
             CustomerAccounts::sendWelcome($user, madeAtCheckout: true);
-            session()->flash('status', 'We made an account for you with '.$user->email.'. Check your email to choose a password.');
-        } elseif ($user && ! $request->user()) {
-            session()->flash('status', 'This order is saved in your account ('.$user->email.'). Sign in to see all your orders.');
+        }
+        if (! $request->user()) {
+            // The same words whether the account is new, already existed or is not linked, so this page does not reveal which emails have accounts.
+            session()->flash('status', 'Order details are on their way to '.$data['email'].'. To see all your orders, sign in with that email. First order with us? Check your inbox to choose a password.');
         }
 
         if (! $online) {
