@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Account;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Cart;
+use App\Support\CustomerAccounts;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -80,6 +82,7 @@ class AuthController extends Controller
         $user = User::create($data + ['role' => 'customer']);
 
         Auth::login($user, true);
+        CustomerAccounts::sendWelcome($user);
 
         return $this->signedIn($request, 'Welcome, '.$user->firstName().'. Your account is ready.');
     }
@@ -125,6 +128,10 @@ class AuthController extends Controller
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user, string $password) {
                 $user->forceFill(['password' => Hash::make($password), 'remember_token' => Str::random(60)])->save();
+                // Sign out every device that was using the account before this reset.
+                if (config('session.driver') === 'database') {
+                    DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+                }
                 event(new PasswordReset($user));
             }
         );

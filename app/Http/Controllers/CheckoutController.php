@@ -6,6 +6,7 @@ use App\Models\Book;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Support\Cart;
+use App\Support\CustomerAccounts;
 use App\Support\Orders;
 use App\Support\Razorpay;
 use Illuminate\Http\Request;
@@ -87,6 +88,9 @@ class CheckoutController extends Controller
             }
         }
 
+        // One spelling of each email, so orders, accounts and emails all match.
+        $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:160'],
@@ -118,7 +122,13 @@ class CheckoutController extends Controller
         $discount = $cart['discount'];
         $couponCode = $cart['coupon']['code'] ?? null;
 
-        $order = DB::transaction(function () use ($data, $cart, $shipping, $online, $request, $discount, $couponCode, $user) {
+        $accountCreated = false;
+        $order = DB::transaction(function () use ($data, $cart, $shipping, $online, $request, $discount, $couponCode, &$user, &$accountCreated) {
+            // A guest's order joins the account with that email, or a new account made from these details.
+            if (! $user && ! $request->user()) {
+                [$user, $accountCreated] = CustomerAccounts::forCheckout($data);
+            }
+
             $order = Order::create($data + [
                 'user_id' => $user?->id,
                 'number' => Order::newNumber(),
@@ -165,6 +175,14 @@ class CheckoutController extends Controller
         $this->remember($order);
 
         session()->forget('coupon');
+
+        if ($accountCreated) {
+            // Not signed in here: nothing proves this person owns the email. The emailed link to choose a password is that proof.
+            CustomerAccounts::sendWelcome($user, madeAtCheckout: true);
+            session()->flash('status', 'We made an account for you with '.$user->email.'. Check your email to choose a password.');
+        } elseif ($user && ! $request->user()) {
+            session()->flash('status', 'This order is saved in your account ('.$user->email.'). Sign in to see all your orders.');
+        }
 
         if (! $online) {
             Cart::clear();

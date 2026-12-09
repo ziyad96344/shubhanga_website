@@ -82,6 +82,9 @@
             @if (session('error'))
                 <div class="flash flash--err" role="alert"><x-admin.icon name="alert" /> {{ session('error') }}</div>
             @endif
+            @if (in_array(config('mail.default'), ['log', 'array'], true) && ! request()->routeIs('admin.settings'))
+                <div class="flash flash--err" role="alert"><x-admin.icon name="alert" /> Emails are not being sent: customers get no order or account emails and you get no enquiry alerts. <a href="{{ route('admin.settings') }}#settings-mail" class="link">Set up SMTP in Settings</a></div>
+            @endif
             @if ($errors->any() && ! View::hasSection('inline_errors'))
                 <div class="flash flash--err" role="alert"><x-admin.icon name="alert" /> Please check the highlighted fields.</div>
             @endif

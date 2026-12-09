@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Mail\NewOrderAlert;
+use App\Mail\OrderPlaced;
+use App\Mail\OrderStatusUpdated;
 use App\Models\Book;
 use App\Models\Order;
 use Illuminate\Support\Facades\DB;
@@ -140,22 +143,13 @@ class Orders
         }
     }
 
+    /** Confirmation to the customer and an alert to the store. Each is tried on its own, so one failure does not stop the other. */
     public static function notifyPlaced(Order $order): void
     {
         $order->loadMissing('items');
-        $lines = $order->items->map(fn ($i) => "{$i->qty} × {$i->name} ({$i->meta}) = ₹{$i->line_total}")->implode("\n");
-        $body = "Order {$order->number}\n\n{$lines}\n\nSubtotal: ₹{$order->subtotal}\n"
-            .($order->discount ? "Coupon {$order->coupon_code}: -₹{$order->discount}\n" : '')
-            ."Shipping: ₹{$order->shipping}\nTotal: ₹{$order->total}\n"
-            .'Payment: '.$order->paymentLabel()."\n\n"
-            ."{$order->name}, {$order->phone}\n{$order->address_line1} {$order->address_line2}\n{$order->city}, {$order->state} {$order->pincode}";
 
-        $link = $order->user_id ? route('account.orders.show', $order->number) : route('orders.track');
-
-        static::send(fn () => [
-            Mail::raw($body, fn ($m) => $m->to(config('site.notify_email') ?: config('site.contact.email'))->subject("New order {$order->number}")->replyTo($order->email, $order->name)),
-            Mail::raw("Thank you for your order.\n\n{$body}\n\nView or track it: {$link}", fn ($m) => $m->to($order->email, $order->name)->subject('Your order '.$order->number.' with '.config('site.full_name'))),
-        ], $order);
+        static::send(fn () => Mail::to($order->email, $order->name)->send(new OrderPlaced($order)), $order);
+        static::send(fn () => Mail::to(config('site.notify_email') ?: config('site.contact.email'))->send(new NewOrderAlert($order)), $order);
     }
 
     public static function notifyStatus(Order $order): void
@@ -174,10 +168,7 @@ class Orders
             return;
         }
 
-        $link = $order->user_id ? route('account.orders.show', $order->number) : route('orders.track');
-
-        static::send(fn () => Mail::raw("Hello {$order->name},\n\n{$lines[$order->status]}\n\nOrder {$order->number}\nDetails: {$link}",
-            fn ($m) => $m->to($order->email, $order->name)->subject("Order {$order->number}: ".$order->statusLabel())), $order);
+        static::send(fn () => Mail::to($order->email, $order->name)->send(new OrderStatusUpdated($order, $lines[$order->status])), $order);
     }
 
     private static function send(callable $mail, Order $order): void
