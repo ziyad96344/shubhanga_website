@@ -303,6 +303,22 @@ class OrderFlowTest extends TestCase
         $this->assertNotSame('paid', $order->fresh()->payment_status);
     }
 
+    public function test_clear_orders_seeder_wipes_shop_activity_and_keeps_the_rest(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $coupon = \App\Models\Coupon::create(['code' => 'SAVE10', 'type' => 'percent', 'value' => 10, 'used_count' => 3, 'is_active' => true]);
+        $this->checkout(); // 2 books, stock 10 -> 8
+        $this->post('/contact', ['name' => 'Ravi', 'email' => 'ravi@example.com', 'topic' => 'A book', 'message' => 'Hello']);
+        $this->assertSame(8, Book::first()->stock);
+
+        $this->seed(\Database\Seeders\ClearOrdersSeeder::class);
+
+        $this->assertSame([0, 0, 0], [Order::count(), \App\Models\OrderItem::count(), \App\Models\Enquiry::count()]);
+        $this->assertSame([$admin->id], User::pluck('id')->all());
+        $this->assertSame([10, 0], [Book::first()->stock, Book::first()->sold_count]);
+        $this->assertSame(0, $coupon->fresh()->used_count);
+    }
+
     public function test_checkout_message_does_not_reveal_whether_an_account_exists(): void
     {
         $this->checkout(['email' => 'new@example.com']);
