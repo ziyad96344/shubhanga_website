@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\DB;
  *
  *   php artisan db:seed --class=ClearOrdersSeeder
  *   php artisan db:seed --class=ClearOrdersSeeder --force   (on the live server)
+ *   php artisan db:seed --class=ClearOrdersSeeder --force --no-interaction
+ *       (no question asked: for hosting-panel web terminals that cannot answer one)
  */
 class ClearOrdersSeeder extends Seeder
 {
@@ -30,7 +32,8 @@ class ClearOrdersSeeder extends Seeder
 
         if ($this->command && ! app()->runningUnitTests()) {
             $this->command->warn("This permanently deletes {$orders} orders, {$customers} customer accounts and {$enquiries} enquiries. It cannot be undone.");
-            if (! $this->command->confirm('Delete them?', false)) {
+            // Web terminals in hosting panels cannot answer a question, so --no-interaction (-n) counts as the yes.
+            if (! $this->command->option('no-interaction') && ! $this->command->confirm('Delete them?', false)) {
                 $this->command->info('Nothing was deleted.');
 
                 return;
