@@ -14,8 +14,11 @@ document.addEventListener('DOMContentLoaded', () => {
     backdrop?.addEventListener('click', () => setOpen(false));
     document.addEventListener('keydown', (e) => e.key === 'Escape' && setOpen(false));
 
-    // The menu is longer than the screen: keep the current page's link in view
-    document.querySelector('.a-nav .is-active')?.scrollIntoView({ block: 'nearest' });
+    // Menu groups: older browsers do not close the others by themselves
+    const groups = document.querySelectorAll('.a-group');
+    groups.forEach((group) => group.addEventListener('toggle', () => {
+        if (group.open) groups.forEach((other) => other !== group && (other.open = false));
+    }));
 
     // "Are you sure?" on destructive forms
     document.querySelectorAll('form[data-confirm]').forEach((form) => {

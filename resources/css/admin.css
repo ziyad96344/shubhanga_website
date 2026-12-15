@@ -50,16 +50,31 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .a-brand img { width: 40px; height: 40px; padding: 5px; border-radius: 12px; background: #fff; }
 .a-brand strong { display: block; font-family: var(--display); font-weight: 400; font-size: 1.45rem; line-height: 1; color: #fff; letter-spacing: .02em; }
 .a-brand span { font-size: .62rem; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
-.a-nav { flex: 1; overflow-y: auto; padding: 14px 12px; display: grid; align-content: start; gap: 2px; }
-.a-nav-label { margin: 14px 12px 6px; font-size: .62rem; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: rgba(255, 255, 255, .42); }
-.a-nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: .92rem; font-weight: 500; transition: background-color .2s, color .2s; }
-.a-nav a:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+/* One group is open at a time, so everything fits; on a very short screen it still scrolls, without a bar. */
+.a-nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 12px; display: grid; align-content: start; gap: 2px; }
+.a-nav::-webkit-scrollbar { display: none; }
+.a-nav a, .a-group summary { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 12px; font-size: .92rem; font-weight: 500; transition: background-color .2s, color .2s; }
+.a-nav a:hover, .a-group summary:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.a-nav a:focus-visible, .a-group summary:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .a-nav a.is-active { background: #fff; color: var(--brand-deep); box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .6); }
-.a-nav a .a-count { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-deep); font-size: .7rem; font-weight: 700; text-align: center; }
+.a-group summary { cursor: pointer; list-style: none; }
+.a-group summary::-webkit-details-marker { display: none; }
+.a-group summary svg:last-child { margin-left: auto; opacity: .6; transition: transform .2s; }
+.a-group summary .a-count + svg { margin-left: 0; }
+.a-group[open] summary { color: #fff; }
+.a-group[open] summary svg:last-child { transform: rotate(180deg); }
+.a-group a { margin: 2px 0 2px 30px; padding: 6px 12px; border-radius: 10px; font-size: .86rem; }
+.a-nav .a-count { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-deep); font-size: .7rem; font-weight: 700; text-align: center; }
 .a-nav a.is-active .a-count { background: var(--brand); color: #fff; }
-.a-side-foot { padding: 16px 22px 20px; border-top: 1px solid rgba(255, 255, 255, .1); display: grid; gap: 10px; font-size: .82rem; }
-.a-side-foot a { display: inline-flex; align-items: center; gap: 8px; color: rgba(255, 255, 255, .7); }
-.a-side-foot a:hover { color: #fff; }
+.a-side-foot { padding: 10px 12px; border-top: 1px solid rgba(255, 255, 255, .1); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.a-side-foot a, .a-side-foot button { width: 100%; display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border: 0; border-radius: 10px; background: none; font-size: .74rem; color: rgba(255, 255, 255, .75); cursor: pointer; }
+.a-side-foot a:hover, .a-side-foot button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+@media (max-height: 720px) {
+    .a-brand { padding-block: 12px; }
+    .a-nav { padding-block: 6px; gap: 0; }
+    .a-nav a, .a-group summary { padding-block: 6px; }
+    .a-group a { margin-block: 0; padding-block: 4px; line-height: 1.35; }
+}
 
 .a-main { margin-left: var(--side); min-height: 100vh; display: flex; flex-direction: column; }
 .a-top {

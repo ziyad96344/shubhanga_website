@@ -16,32 +16,43 @@
     $newEnquiries = \App\Models\Enquiry::where('status', 'new')->count();
     $newReturns = \App\Models\OrderReturn::where('status', 'requested')->count();
     $newReviews = \App\Models\Review::where('status', 'pending')->count();
-    // The sixth value is the area a staff account needs to see the link.
-    $nav = [
-        ['admin.dashboard', 'dashboard', 'Dashboard', null, 'admin.dashboard', null],
-        ['admin.orders.index', 'orders', 'Orders', $newOrders, 'admin.orders.*', 'orders'],
-        ['admin.returns.index', 'returns', 'Returns', $newReturns, 'admin.returns.*', 'orders'],
-        ['admin.books.index', 'books', 'Books', null, 'admin.books.*', 'books'],
-        ['admin.categories.index', 'categories', 'Categories', null, 'admin.categories.*', 'books'],
-        ['admin.reviews.index', 'reviews', 'Reviews', $newReviews, 'admin.reviews.*', 'books'],
-        ['admin.customers.index', 'customers', 'Customers', null, 'admin.customers.*', 'customers'],
-        ['admin.coupons.index', 'coupons', 'Coupons', null, 'admin.coupons.*', 'marketing'],
-        ['admin.enquiries.index', 'enquiries', 'Enquiries', $newEnquiries, 'admin.enquiries.*', 'customers'],
-        'Website',
-        ['admin.slides.index', 'slides', 'Home slider', null, 'admin.slides.*', 'content'],
-        ['admin.titles', 'titles', 'Titles and SEO', null, 'admin.titles', 'content'],
-        ...collect(\App\Models\Content::KINDS)->reject(fn ($k, $key) => $key === 'zone')->map(fn ($k, $key) => [['admin.content.index', $key], 'pages', $k[0], null, $key, 'content'])->values(),
-        'Store',
-        ['admin.reports.sales', 'reports', 'Sales report', null, 'admin.reports.*', 'reports'],
-        [['admin.content.index', 'zone'], 'truck', \App\Models\Content::KINDS['zone'][0], null, 'zone', 'settings'],
-        ['admin.settings', 'settings', 'Settings', null, 'admin.settings*', 'settings'],
-        ['admin.staff.index', 'staff', 'Staff accounts', null, 'admin.staff.*', 'owner'],
-        ['admin.activity', 'activity', 'Activity log', null, 'admin.activity', 'owner'],
+    // Each link: route, icon, label, waiting count, active route (or content kind), area a staff account needs.
+    $content = fn (string $kind, string $area = 'content') => [['admin.content.index', $kind], 'pages', \App\Models\Content::KINDS[$kind][0], null, $kind, $area];
+    $groups = [
+        ['Dashboard', 'dashboard', [['admin.dashboard', 'dashboard', 'Dashboard', null, 'admin.dashboard', null]]],
+        ['Sales', 'orders', [
+            ['admin.orders.index', 'orders', 'Orders', $newOrders, 'admin.orders.*', 'orders'],
+            ['admin.returns.index', 'returns', 'Returns', $newReturns, 'admin.returns.*', 'orders'],
+            ['admin.coupons.index', 'coupons', 'Coupons', null, 'admin.coupons.*', 'marketing'],
+            ['admin.reports.sales', 'reports', 'Sales report', null, 'admin.reports.*', 'reports'],
+        ]],
+        ['Books', 'books', [
+            ['admin.books.index', 'books', 'All books', null, 'admin.books.*', 'books'],
+            ['admin.categories.index', 'categories', 'Categories', null, 'admin.categories.*', 'books'],
+            ['admin.reviews.index', 'reviews', 'Reviews', $newReviews, 'admin.reviews.*', 'books'],
+        ]],
+        ['Customers', 'customers', [
+            ['admin.customers.index', 'customers', 'All customers', null, 'admin.customers.*', 'customers'],
+            ['admin.enquiries.index', 'enquiries', 'Enquiries', $newEnquiries, 'admin.enquiries.*', 'customers'],
+        ]],
+        ['Website', 'slides', [
+            ['admin.slides.index', 'slides', 'Home slider', null, 'admin.slides.*', 'content'],
+            ['admin.titles', 'titles', 'Titles and SEO', null, 'admin.titles', 'content'],
+            $content('menu'), $content('testimonial'), $content('desk'),
+        ]],
+        ['Pages', 'pages', [
+            $content('page'), $content('post'), $content('faq'), $content('value'), $content('milestone'), $content('download'),
+        ]],
+        ['Settings', 'settings', [
+            ['admin.settings', 'settings', 'Store settings', null, 'admin.settings*', 'settings'],
+            $content('zone', 'settings'),
+            ['admin.staff.index', 'staff', 'Staff accounts', null, 'admin.staff.*', 'owner'],
+            ['admin.activity', 'activity', 'Activity log', null, 'admin.activity', 'owner'],
+        ]],
     ];
-    $allowed = fn ($item) => is_string($item) || ! $item[5] || ($item[5] === 'owner' ? $user->isAdmin() : $user->canManage($item[5]));
-    $nav = array_values(array_filter($nav, $allowed));
-    // A heading with no links under it goes too.
-    $nav = array_filter($nav, fn ($item, $i) => ! is_string($item) || is_array($nav[$i + 1] ?? null), ARRAY_FILTER_USE_BOTH);
+    $allowed = fn ($item) => ! $item[5] || ($item[5] === 'owner' ? $user->isAdmin() : $user->canManage($item[5]));
+    $isActive = fn ($item) => is_array($item[0]) ? request()->routeIs('admin.content.*') && request()->route('kind') === $item[4] : request()->routeIs($item[4]);
+    $href = fn ($item) => is_array($item[0]) ? route(...$item[0]) : route($item[0]);
 @endphp
 <div class="a-shell">
     <aside class="a-side" data-side>
@@ -50,28 +61,43 @@
             <span><strong>{{ config('site.name') }}</strong><span>Admin panel</span></span>
         </a>
         <nav class="a-nav" aria-label="Admin">
-            @foreach ($nav as $item)
-                @if (is_string($item))
-                    <p class="a-nav-label">{{ $item }}</p>
-                @else
-                    @php
-                        [$route, $icon, $label, $count, $pattern] = $item;
-                        $active = is_array($route) ? request()->routeIs('admin.content.*') && request()->route('kind') === $pattern : request()->routeIs($pattern);
-                    @endphp
-                    <a href="{{ is_array($route) ? route(...$route) : route($route) }}" class="{{ $active ? 'is-active' : '' }}">
-                        <x-admin.icon :name="$icon" />
-                        <span>{{ $label }}</span>
-                        @if ($count)<span class="a-count">{{ $count }}</span>@endif
+            @foreach ($groups as [$label, $icon, $items])
+                @php
+                    $items = array_values(array_filter($items, $allowed));
+                    $waiting = array_sum(array_column($items, 3));
+                    $open = (bool) array_filter($items, $isActive);
+                @endphp
+                @if (count($items) === 1)
+                    <a href="{{ $href($items[0]) }}" class="{{ $open ? 'is-active' : '' }}" @if ($open) aria-current="page" @endif>
+                        <x-admin.icon :name="$items[0][1]" />
+                        <span>{{ $items[0][2] }}</span>
+                        @if ($waiting)<span class="a-count">{{ $waiting }}</span>@endif
                     </a>
+                @elseif ($items)
+                    {{-- The shared name lets only one group be open at a time, so the menu always fits the screen. --}}
+                    <details class="a-group" name="admin-menu" @if ($open) open @endif>
+                        <summary>
+                            <x-admin.icon :name="$icon" />
+                            <span>{{ $label }}</span>
+                            @if ($waiting)<span class="a-count">{{ $waiting }}</span>@endif
+                            <x-admin.icon name="chevron" size="15" />
+                        </summary>
+                        @foreach ($items as $item)
+                            <a href="{{ $href($item) }}" class="{{ $isActive($item) ? 'is-active' : '' }}" @if ($isActive($item)) aria-current="page" @endif>
+                                <span>{{ $item[2] }}</span>
+                                @if ($item[3])<span class="a-count">{{ $item[3] }}</span>@endif
+                            </a>
+                        @endforeach
+                    </details>
                 @endif
             @endforeach
         </nav>
         <div class="a-side-foot">
-            <a href="{{ route('admin.profile') }}"><x-admin.icon name="user" size="15" /> My account and password</a>
-            <a href="{{ route('home') }}" target="_blank" rel="noopener"><x-admin.icon name="external" size="15" /> View website</a>
+            <a href="{{ route('admin.profile') }}" title="My account and password"><x-admin.icon name="user" size="16" /> Account</a>
+            <a href="{{ route('home') }}" target="_blank" rel="noopener" title="View website"><x-admin.icon name="external" size="16" /> Website</a>
             <form method="post" action="{{ route('admin.logout') }}">
                 @csrf
-                <button type="submit" style="all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; color: rgba(255,255,255,.7);"><x-admin.icon name="logout" size="15" /> Sign out</button>
+                <button type="submit"><x-admin.icon name="logout" size="16" /> Sign out</button>
             </form>
         </div>
     </aside>
