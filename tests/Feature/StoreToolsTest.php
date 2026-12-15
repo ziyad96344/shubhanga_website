@@ -344,6 +344,21 @@ class StoreToolsTest extends TestCase
         $this->get('/')->assertDontSee('enriching lives');
     }
 
+    public function test_staff_text_cannot_run_script_on_the_website(): void
+    {
+        $bad = '</script><script>alert(1)</script>';
+        Content::create(['kind' => 'faq', 'title' => $bad, 'data' => ['answer' => $bad], 'is_active' => true]);
+        Content::create(['kind' => 'page', 'slug' => 'bad-page', 'title' => $bad, 'data' => ['body' => $bad], 'is_active' => true]);
+        Content::create(['kind' => 'post', 'slug' => 'bad-post', 'title' => $bad, 'data' => ['body' => $bad, 'excerpt' => $bad, 'date' => now()->toDateString()], 'is_active' => true]);
+        $this->maths->update(['subject' => $bad, 'series' => $bad, 'description' => $bad, 'author' => $bad]);
+
+        foreach (['/faq', '/pages/bad-page', '/blog', '/blog/bad-post', '/books', '/books/maths-grade-3'] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString('alert(1)', $html, $url);
+            $this->assertStringNotContainsString('<script>alert(1)', $html, $url);
+        }
+    }
+
     public function test_reviews_need_a_delivered_order_and_approval(): void
     {
         $customer = User::factory()->create(['role' => 'customer', 'name' => 'Asha Rao']);

@@ -36,7 +36,7 @@
         'audience' => ['@type' => 'EducationalAudience', 'educationalRole' => 'student'],
         'publisher' => ['@id' => route('home').'#organization'],
         'offers' => ['@type' => 'Offer', 'price' => $book['price'], 'priceCurrency' => 'INR', 'availability' => 'https://schema.org/'.($book['stock'] > 0 ? 'InStock' : 'OutOfStock'), 'itemCondition' => 'https://schema.org/NewCondition', 'url' => url()->current(), 'seller' => ['@id' => route('home').'#organization']] + ($book['sale_ends'] ? ['priceValidUntil' => substr($book['sale_ends'], 0, 10)] : []),
-    ]), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    ]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     <script type="application/ld+json">{!! json_encode([
         '@context' => 'https://schema.org',
         '@type' => 'BreadcrumbList',
@@ -46,7 +46,7 @@
             ['@type' => 'ListItem', 'position' => 3, 'name' => $book['class_label'], 'item' => route('books.index', ['class' => $book['class']])],
             ['@type' => 'ListItem', 'position' => 4, 'name' => $book['name'], 'item' => url()->current()],
         ],
-    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endpush
 
 @section('content')

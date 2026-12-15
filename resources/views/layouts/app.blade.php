@@ -64,7 +64,7 @@
                 'potentialAction' => ['@type' => 'SearchAction', 'target' => ['@type' => 'EntryPoint', 'urlTemplate' => route('books.index').'?q={search_term_string}'], 'query-input' => 'required name=search_term_string'],
             ],
         ],
-    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+    ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#c8102e">
     <link rel="icon" type="image/png" href="{{ asset('images/brand/favicon-192.png') }}">
