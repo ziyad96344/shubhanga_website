@@ -4,7 +4,7 @@
     <script type="application/ld+json">{!! json_encode([
         '@context' => 'https://schema.org',
         '@type' => 'FAQPage',
-        'mainEntity' => collect(config('content.faq'))->map(fn ($f) => ['@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]])->values()->all(),
+        'mainEntity' => $faqs->map(fn ($f) => ['@type' => 'Question', 'name' => $f['title'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => \App\Support\Text::amounts($f['answer'])]])->values()->all(),
     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endpush
 
@@ -21,10 +21,10 @@
             @foreach ($faqs as $faq)
                 <details class="faq" @if ($loop->first) open @endif>
                     <summary>
-                        {{ $faq['q'] }}
+                        {{ $faq['title'] }}
                         <span class="faq-icon" aria-hidden="true"></span>
                     </summary>
-                    <p>{{ $faq['a'] }}</p>
+                    <p class="whitespace-pre-line">{{ \App\Support\Text::amounts($faq['answer']) }}</p>
                 </details>
             @endforeach
         </div>

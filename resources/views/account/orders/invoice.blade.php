@@ -4,7 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>Invoice {{ $order->number }} | {{ config('site.full_name') }}</title>
+    @php
+        $orders ??= collect([$order]);
+    @endphp
+    <title>{{ $orders->count() > 1 ? $orders->count().' invoices' : 'Invoice '.$orders->first()->number }} | {{ config('site.full_name') }}</title>
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; padding: 40px 20px; background: #f4eeee; color: #221518; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -28,17 +31,19 @@
         .actions button { padding: 10px 22px; border: 0; border-radius: 999px; background: #c8102e; color: #fff; font: 600 13px system-ui; cursor: pointer; }
         .stamp { display: inline-block; margin-top: 8px; padding: 3px 10px; border: 1.5px solid currentColor; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #2f6b4f; }
         .stamp--due { color: #8c0b20; }
-        @media print { body { background: #fff; padding: 0; } .sheet { padding: 0; } .actions { display: none; } }
+        .sheet + .sheet { margin-top: 24px; }
+        @media print { .sheet + .sheet { margin-top: 0; break-before: page; } body { background: #fff; padding: 0; } .sheet { padding: 0; } .actions { display: none; } }
         @media (max-width: 600px) { .sheet { padding: 24px; } .cols { grid-template-columns: 1fr; } header { flex-direction: column; } h1, .meta { text-align: left; } }
     </style>
 </head>
 <body>
     <div class="actions"><button type="button" onclick="window.print()">Print or save as PDF</button></div>
+    @foreach ($orders as $order)
     <div class="sheet">
         <header>
             <div>
                 <img src="{{ asset(config('site.logo')) }}" alt="{{ config('site.full_name') }}">
-                <p style="margin: 12px 0 0; color: #5a4d50;">{{ config('site.contact.address') }}<br>{{ config('site.contact.email') }}</p>
+                <p style="margin: 12px 0 0; color: #5a4d50;">{{ config('site.contact.address') }}<br>{{ config('site.contact.email') }}@if (config('site.invoice.gstin'))<br>GSTIN {{ strtoupper(config('site.invoice.gstin')) }}@endif</p>
             </div>
             <div>
                 <h1>Invoice</h1>
@@ -51,7 +56,7 @@
                     @elseif ($order->isPaid())
                         <span class="stamp">Paid</span>
                     @else
-                        <span class="stamp stamp--due">Pay on delivery</span>
+                        <span class="stamp stamp--due">{{ $order->payment_method === 'cod' ? 'Pay on delivery' : 'Payment due' }}</span>
                     @endif
                 </div>
             </div>
@@ -60,7 +65,7 @@
         <div class="cols">
             <div>
                 <h2>Bill and ship to</h2>
-                <p style="margin: 0">{{ $order->name }}<br>{{ $order->address_line1 }}@if ($order->address_line2)<br>{{ $order->address_line2 }}@endif<br>{{ $order->city }}, {{ $order->state }} {{ $order->pincode }}<br>{{ $order->phone }} · {{ $order->email }}</p>
+                <p style="margin: 0">{{ $order->name }}<br>{{ $order->address_line1 }}@if ($order->address_line2)<br>{{ $order->address_line2 }}@endif<br>{{ $order->city }}, {{ $order->state }} {{ $order->pincode }}<br>{{ $order->phone }}{{ $order->email ? ' · '.$order->email : '' }}</p>
             </div>
             <div>
                 <h2>Payment</h2>
@@ -74,7 +79,7 @@
                 @foreach ($order->items as $item)
                     <tr>
                         <td>{{ $loop->iteration }}</td>
-                        <td>{{ $item->name }}<small>{{ $item->meta }}</small></td>
+                        <td>{{ $item->name }}<small>{{ $item->meta }}@if (config('site.invoice.hsn')) · HSN {{ config('site.invoice.hsn') }}@endif</small></td>
                         <td class="num">₹{{ number_format($item->price) }}</td>
                         <td class="num">{{ $item->qty }}</td>
                         <td class="num">₹{{ number_format($item->line_total) }}</td>
@@ -85,12 +90,14 @@
 
         <div class="totals">
             <div><span>Subtotal</span><span>₹{{ number_format($order->subtotal) }}</span></div>
-            @if ($order->discount)<div><span>Coupon {{ $order->coupon_code }}</span><span>−₹{{ number_format($order->discount) }}</span></div>@endif
+            @if ($order->discount)<div><span>{{ $order->coupon_code ? 'Coupon '.$order->coupon_code : 'Discount' }}</span><span>−₹{{ number_format($order->discount) }}</span></div>@endif
             <div><span>Shipping</span><span>{{ $order->shipping ? '₹'.number_format($order->shipping) : 'Free' }}</span></div>
             <div class="grand"><span>Total</span><span>₹{{ number_format($order->total) }}</span></div>
+            @if ($order->refunded_amount)<div><span>Refunded</span><span>−₹{{ number_format($order->refunded_amount) }}</span></div>@endif
         </div>
 
         <footer>Printed books are exempt from GST in India. This is a computer generated invoice and needs no signature. Questions: {{ config('site.contact.email') }}</footer>
     </div>
+    @endforeach
 </body>
 </html>

@@ -1,12 +1,12 @@
-@php($books = \App\Support\Catalog::books()->sortByDesc('reviews'))
+@php($books = \App\Support\Catalog::books()->sortByDesc('sold'))
 
 <section class="section trending" aria-labelledby="trending-title">
     <div class="wrap">
         <div class="section-head section-head--split trending-head">
             <div style="display: grid; gap: 18px; justify-items: start">
-                <p class="eyebrow">Curated collection</p>
-                <h2 id="trending-title" data-split>Explore <em>our books</em></h2>
-                <p>Pre-primary series, semester-wise textbooks, skill books and CBSE Smart Scores.</p>
+                <p class="eyebrow">{{ config('home.trending.eyebrow') }}</p>
+                <h2 id="trending-title" data-split>{{ \App\Support\Text::heading(config('home.trending.title')) }}</h2>
+                <p>{{ config('home.trending.text') }}</p>
             </div>
 
         <div class="tabs" role="tablist" aria-label="Book type" data-tabs>

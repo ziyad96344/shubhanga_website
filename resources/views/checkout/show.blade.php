@@ -2,6 +2,7 @@
 
 @php
     $method = old('payment_method', $onlineEnabled ? 'online' : 'cod');
+    $shipping = $quotes[$method === 'online' && $onlineEnabled ? 'online' : 'cod']['fee'];
     $addressChoice = (string) old('address_id', $addresses->first()?->id ?? 'new');
 @endphp
 
@@ -13,8 +14,9 @@
     ])
 
     <form method="post" action="{{ route('checkout.store') }}" class="wrap checkout" novalidate data-checkout
-          data-cod-shipping="{{ $codShipping }}" data-online-shipping="{{ $onlineShipping }}">
+          data-quotes='@json($quotes)' data-quote-url="{{ route('checkout.quote') }}">
         @csrf
+        <input type="hidden" name="seen_total" value="{{ $cart['subtotal'] - ($cart['discount'] ?? 0) + $shipping }}">
         <div class="checkout-main">
             @if (session('payment_error'))
                 <div class="form-alert" role="alert">{{ session('payment_error') }}</div>
@@ -110,17 +112,19 @@
                             <input type="radio" name="payment_method" value="online" @checked($method === 'online')>
                             <span class="pay-body">
                                 <strong>Pay online</strong>
-                                <small>UPI, cards and net banking through Razorpay. {{ $onlineShipping ? '' : 'Free shipping.' }}</small>
+                                <small>UPI, cards and net banking through Razorpay. <span data-quote="online">{{ $quotes['online']['text'] }}</span></small>
                             </span>
                         </label>
                     @endif
-                    <label class="pay-option">
-                        <input type="radio" name="payment_method" value="cod" @checked($method === 'cod' || ! $onlineEnabled)>
-                        <span class="pay-body">
-                            <strong>Cash on delivery</strong>
-                            <small>Pay when the books arrive. ₹{{ $codShipping }} delivery charge.</small>
-                        </span>
-                    </label>
+                    @if ($codEnabled)
+                        <label class="pay-option">
+                            <input type="radio" name="payment_method" value="cod" @checked($method === 'cod' || ! $onlineEnabled)>
+                            <span class="pay-body">
+                                <strong>Cash on delivery</strong>
+                                <small>Pay when the books arrive. <span data-quote="cod">{{ $quotes['cod']['text'] }}</span></small>
+                            </span>
+                        </label>
+                    @endif
                 </div>
                 @unless ($onlineEnabled)
                     <p class="field-hint" style="margin-top: 12px">Online payment will appear here once Razorpay keys are added.</p>
@@ -132,7 +136,7 @@
         <div class="checkout-side">
             @include('checkout.partials.summary', [
                 'cart' => $cart,
-                'shipping' => $method === 'online' && $onlineEnabled ? $onlineShipping : $codShipping,
+                'shipping' => $shipping,
                 'showItems' => true,
                 'checkout' => true,
             ])

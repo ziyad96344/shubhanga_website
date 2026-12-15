@@ -1,4 +1,4 @@
-@extends('layouts.app', ['title' => $post['title'].' | '.config('site.full_name'), 'description' => $post['excerpt'], 'image' => $post['image'], 'imageAlt' => $post['title'], 'ogType' => 'article'])
+@extends('layouts.app', ['title' => ($post['seo_title'] ?? null) ?: $post['title'].' | '.config('site.full_name'), 'description' => ($post['seo_description'] ?? null) ?: $post['excerpt'], 'image' => $post['image'] ?: config('site.hero_image'), 'imageAlt' => $post['title'], 'ogType' => 'article'])
 
 @push('head')
     <script type="application/ld+json">{!! json_encode(array_filter([
@@ -6,11 +6,11 @@
         '@type' => 'BlogPosting',
         'headline' => $post['title'],
         'description' => $post['excerpt'],
-        'image' => url($post['image']),
+        'image' => $post['image'] ? url($post['image']) : null,
         'url' => url()->current(),
         'mainEntityOfPage' => url()->current(),
         'articleSection' => $post['tag'],
-        'datePublished' => $post['date'] ?: null,
+        'datePublished' => ($post['date'] ?? null) ?: null,
         'inLanguage' => 'en-IN',
         'author' => ['@id' => route('home').'#organization'],
         'publisher' => ['@id' => route('home').'#organization'],
@@ -38,18 +38,18 @@
             </nav>
             <p class="eyebrow">{{ $post['tag'] }}</p>
             <h1 class="article-title" data-split>{{ $post['title'] }}</h1>
-            @if ($post['date'])<time class="article-date">{{ $post['date'] }}</time>@endif
+            @if ($post['date'] ?? null)<time class="article-date">{{ preg_match('/^\d{4}-\d\d-\d\d$/', $post['date']) ? \Carbon\Carbon::parse($post['date'])->format('j F Y') : $post['date'] }}</time>@endif
         </header>
 
-        <div class="wrap article-figure">
-            <img src="{{ $post['image'] }}" alt="{{ $post['title'] }}" loading="eager">
-        </div>
+        @if ($post['image'])
+            <div class="wrap article-figure">
+                <img src="{{ $post['image'] }}" alt="{{ $post['title'] }}" loading="eager">
+            </div>
+        @endif
 
         <div class="wrap narrow-page prose prose--article">
             <p class="prose-lede">{{ $post['excerpt'] }}</p>
-            @foreach ($post['body'] as $para)
-                <p>{{ $para }}</p>
-            @endforeach
+            {{ \App\Support\Text::page($post['body']) }}
         </div>
     </article>
 
@@ -68,10 +68,10 @@
                 @foreach ($more as $other)
                     <article class="post">
                         <a href="{{ route('blog.show', $other['slug']) }}">
-                            <div class="post-thumb"><img src="{{ $other['image'] }}" alt="" loading="lazy"></div>
+                            <div class="post-thumb"><img src="{{ $other['image'] ?: config('site.hero_image') }}" alt="" loading="lazy"></div>
                             <span class="post-tag">{{ $other['tag'] }}</span>
                             <h3>{{ $other['title'] }}</h3>
-                            @if ($other['date'])<time>{{ $other['date'] }}</time>@endif
+                            @if ($other['date'] ?? null)<time>{{ preg_match('/^\d{4}-\d\d-\d\d$/', $other['date']) ? \Carbon\Carbon::parse($other['date'])->format('j F Y') : $other['date'] }}</time>@endif
                         </a>
                     </article>
                 @endforeach

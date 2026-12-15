@@ -2,7 +2,7 @@
 
 @php
     $classLabel = ($book['class'] ?? '') !== '' ? \App\Support\Catalog::classLabel($book['class']) : '';
-    $alt = ($book['name'] ?? trim(($book['series'] ?? '').' '.($book['subject'] ?? ''))).($classLabel ? ', '.$classLabel : '').' cover';
+    $alt = ($book['image_alt'] ?? null) ?: ($book['name'] ?? trim(($book['series'] ?? '').' '.($book['subject'] ?? ''))).($classLabel ? ', '.$classLabel : '').' cover';
     // Books whose real cover is not in yet get a typeset cover instead of one shared placeholder image.
     $typeset = ! empty($book['cover_pending']);
     $heading = $typeset ? (($book['subject_line'] ?? null) ?: ($book['title'] ?? '')) : '';

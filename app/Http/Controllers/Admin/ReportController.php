@@ -25,7 +25,8 @@ class ReportController extends Controller
         $count = $base()->count();
         $summary = [
             'orders' => $count,
-            'revenue' => $base()->sum('total'),
+            'revenue' => (int) $base()->sum('total') - (int) $base()->sum('refunded_amount'),
+            'refunded' => (int) $base()->sum('refunded_amount'),
             'avg' => $count ? (int) round($base()->avg('total')) : 0,
             'discount' => $base()->sum('discount'),
             'cod' => $base()->where('payment_method', 'cod')->count(),
@@ -33,7 +34,7 @@ class ReportController extends Controller
             'books_sold' => OrderItem::whereIn('order_id', $base()->select('id'))->sum('qty'),
         ];
 
-        $daily = $base()->selectRaw('DATE(created_at) as day, COUNT(*) as orders, SUM(total) as revenue')
+        $daily = $base()->selectRaw('DATE(created_at) as day, COUNT(*) as orders, SUM(total - COALESCE(refunded_amount, 0)) as revenue')
             ->groupBy('day')->orderBy('day')->get()->keyBy('day');
 
         // Every day of the period gets a bar (zero on days without sales), up to a year.
@@ -46,6 +47,12 @@ class ReportController extends Controller
         $topBooks = OrderItem::whereIn('order_id', $base()->select('id'))
             ->selectRaw('slug, MAX(name) as name, MAX(meta) as meta, SUM(qty) as qty, SUM(line_total) as revenue')
             ->groupBy('slug')->orderByDesc('qty')->take(10)->get();
+
+        if ($request->query('export') === 'books') {
+            $sold = OrderItem::whereIn('order_id', $base()->select('id'))->selectRaw('slug, MAX(name) as name, MAX(meta) as meta, SUM(qty) as qty, SUM(line_total) as revenue')->groupBy('slug')->orderByDesc('qty')->get();
+
+            return \App\Support\Csv::download('books-sold', ['Book', 'Grade and board', 'Copies', 'Revenue'], $sold->map(fn ($r) => [$r->name, $r->meta, $r->qty, $r->revenue]));
+        }
 
         return view('admin.reports.sales', [
             'summary' => $summary,

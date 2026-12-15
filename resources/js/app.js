@@ -10,6 +10,8 @@ import { initShopFinder } from './modules/shops';
 import { initCheckout } from './modules/checkout';
 import { initSearch } from './modules/search';
 import { initAccount } from './modules/account';
+import { initProduct } from './modules/product';
+import { initHeroSlider } from './modules/hero-slider';
 
 document.addEventListener('DOMContentLoaded', () => {
     const ready = runPreloader();
@@ -23,5 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initCheckout();
     initSearch();
     initAccount();
+    initProduct();
+    initHeroSlider(ready);
     initAnimations(ready, lenis);
 });

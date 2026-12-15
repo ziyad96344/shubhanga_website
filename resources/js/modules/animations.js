@@ -68,7 +68,7 @@ function heroIntro(ready) {
     if (!title) return;
 
     const split = SplitText.create(title, { type: 'lines', mask: 'lines', linesClass: 'split-line' });
-    const bg = $('[data-hero-bg]');
+    const bg = $$('[data-hero-bg]');
 
     // Held until the preloader has wiped away.
     const tl = gsap.timeline({ paused: true, defaults: { ease: 'power4.out' } });

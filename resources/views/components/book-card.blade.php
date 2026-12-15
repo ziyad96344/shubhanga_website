@@ -22,10 +22,9 @@
             <span class="chip">{{ $classLabel }}</span>
             <span class="chip">{{ $boardLabel }}</span>
         </div>
-        <div class="rating">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>
-            {{ number_format($book['rating'], 1) }} <span>({{ $book['reviews'] }} reviews)</span>
-        </div>
+        @if (($book['reviews'] ?? 0) > 0)
+            <p class="flex items-center gap-1.5 text-xs text-ink/60"><x-stars :rating="$book['rating']" :size="13" /> ({{ $book['reviews'] }})</p>
+        @endif
         <div class="price">
             <strong>₹{{ number_format($book['price']) }}</strong>
             @if ($off)

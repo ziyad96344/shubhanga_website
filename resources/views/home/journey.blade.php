@@ -6,9 +6,9 @@
 <section class="journey" aria-labelledby="journey-title" data-journey>
     <div class="journey-track" data-journey-track>
         <div class="journey-intro">
-            <p class="eyebrow eyebrow--light">Nursery to Grade 10</p>
-            <h2 id="journey-title" data-split>Nursery to Grade 10, <em>One Publisher</em></h2>
-            <p>Each stage has its own series, written for how children learn at that age. Scroll to walk through them.</p>
+            <p class="eyebrow eyebrow--light">{{ config('home.journey.eyebrow') }}</p>
+            <h2 id="journey-title" data-split>{{ \App\Support\Text::heading(config('home.journey.title')) }}</h2>
+            <p>{{ config('home.journey.text') }}</p>
             <a href="{{ route('books.index') }}" class="journey-cta">Explore all series
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>

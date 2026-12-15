@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Support\Files;
+use App\Support\Images;
+use App\Support\Razorpay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
@@ -14,32 +17,71 @@ class SettingsController extends Controller
         'store' => 'Store and shipping',
         'contact' => 'Contact details',
         'social' => 'Social links',
+        'tracking' => 'Google and Meta tracking',
         'mail' => 'Email (SMTP)',
         'payments' => 'Payments (Razorpay)',
     ];
 
+    /** Shown on their own page, Admin > Titles and SEO. */
+    public const TITLE_GROUPS = [
+        'seo' => 'Store name and Google',
+        'brand' => 'Logo and tagline',
+        'sections' => 'Home page sections',
+        'home' => 'Home page headings',
+        'about' => 'About page',
+    ];
+
     public function index()
     {
+        return $this->page(self::GROUPS, 'Settings');
+    }
+
+    public function titles()
+    {
+        return $this->page(self::TITLE_GROUPS, 'Titles and SEO');
+    }
+
+    private function page(array $groups, string $title)
+    {
         Setting::ensureRows();
+        // In the order they are written in the model, so fields added later sit beside the ones they belong to.
+        $position = array_flip(array_merge(...array_values(array_map('array_keys', Setting::DEFINITIONS))));
 
         return view('admin.settings', [
-            'settings' => Setting::orderBy('sort_order')->get()->groupBy('group'),
-            'groups' => self::GROUPS,
+            'pageTitle' => $title,
+            'saveTo' => isset($groups['store']) ? route('admin.settings.update') : route('admin.titles.update'),
+            'settings' => Setting::all()->sortBy(fn ($row) => $position[$row->key] ?? PHP_INT_MAX)->groupBy('group'),
+            'groups' => $groups,
+            'codForced' => ! config('site.cod_enabled') && ! Razorpay::enabled(),
             'options' => Setting::OPTIONS,
             'mailer' => config('mail.default'),
             'notifyTo' => config('site.notify_email') ?: config('site.contact.email'),
-            'razorpayOn' => \App\Support\Razorpay::enabled(),
+            'razorpayOn' => Razorpay::enabled(),
             'razorpayMode' => str_starts_with((string) config('services.razorpay.key'), 'rzp_live_') ? 'live' : 'test',
         ]);
     }
 
     public function update(Request $request)
     {
+        return $this->save($request, self::GROUPS);
+    }
+
+    public function updateTitles(Request $request)
+    {
+        return $this->save($request, self::TITLE_GROUPS);
+    }
+
+    private function save(Request $request, array $groups)
+    {
+        $definitions = array_intersect_key(Setting::DEFINITIONS, $groups);
         Setting::ensureRows();
         $rules = [];
-        foreach (Setting::DEFINITIONS as $fields) {
+        foreach ($definitions as $fields) {
             foreach ($fields as $key => [$label, $type]) {
                 $rules[$key] = match ($type) {
+                    'toggle' => ['nullable', 'boolean'],
+                    'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+                    'textarea' => ['nullable', 'string', 'max:3000'],
                     'number' => ['nullable', 'integer', 'min:0', 'max:100000'],
                     'email' => ['nullable', 'email', 'max:160'],
                     'url' => ['nullable', 'url', 'max:255'],
@@ -49,15 +91,35 @@ class SettingsController extends Controller
                 };
             }
         }
-        $rules['razorpay_key'][] = 'regex:/^rzp_(test|live)_[A-Za-z0-9]+$/';
-        $rules['mail_port'] = ['nullable', 'integer', 'min:1', 'max:65535'];
+        if (isset($groups['store'])) {
+            $rules['razorpay_key'][] = 'regex:/^rzp_(test|live)_[A-Za-z0-9]+$/';
+            $rules['ga_id'][] = 'regex:/^(G|GT|AW|UA)-[A-Z0-9-]+$/i';
+            $rules['pixel_id'][] = 'regex:/^\d{5,20}$/';
+            $rules['google_verify'][] = $rules['bing_verify'][] = 'regex:/^[\w=-]+$/';
+            $rules['invoice_gstin'][] = 'regex:/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/i';
+            $rules['mail_port'] = ['nullable', 'integer', 'min:1', 'max:65535'];
+        }
 
         $data = $request->validate($rules, [
             'razorpay_key.regex' => 'A Razorpay Key ID starts with rzp_test_ or rzp_live_.',
+            'ga_id.regex' => 'It looks like G-XXXXXXXXXX or AW-XXXXXXXXX.',
+            'pixel_id.regex' => 'A Pixel ID has only numbers.',
+            'google_verify.regex' => 'Paste only the code inside content="...", not the whole tag.',
+            'bing_verify.regex' => 'Paste only the code inside content="...", not the whole tag.',
+            'invoice_gstin.regex' => 'A GSTIN has 15 characters, for example 36ABCDE1234F1Z5.',
         ]);
 
-        foreach (Setting::DEFINITIONS as $fields) {
+        foreach ($definitions as $fields) {
             foreach ($fields as $key => [, $type]) {
+                if ($type === 'image') {
+                    if ($request->hasFile($key) && $path = Images::save($request->file($key), '/images/brand/custom/'.$key.'-'.time().'.webp', 1200)) {
+                        $old = Setting::where('key', $key)->value('value');
+                        Setting::where('key', $key)->update(['value' => $path]);
+                        Files::remove($old);
+                    }
+
+                    continue;
+                }
                 if (! $request->has($key) && ! $request->boolean("clear_{$key}")) {
                     continue; // field not on the form
                 }

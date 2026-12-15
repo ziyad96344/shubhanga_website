@@ -52,7 +52,8 @@ return [
             'sections' => [
                 ['heading' => 'Dispatch', 'text' => 'Orders are packed and dispatched from Hyderabad within 2 working days.'],
                 ['heading' => 'Delivery time', 'text' => 'Most cities receive orders in 3 to 7 working days. School orders are delivered as agreed with our sales team.'],
-                ['heading' => 'Charges', 'text' => 'Shipping is free on prepaid orders above ₹499. Smaller orders and cash on delivery orders carry a flat ₹49 charge.'],
+                ['heading' => 'Charges', 'text' => 'Shipping is free on prepaid orders above {free_shipping}. Smaller orders and cash on delivery orders carry a flat {shipping_fee} charge.',
+                    'text_no_cod' => 'Shipping is free on orders above {free_shipping}. Smaller orders carry a flat {shipping_fee} charge.'],
             ],
         ],
         'returns' => [

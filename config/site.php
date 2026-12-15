@@ -18,18 +18,41 @@ return [
 
     'logo' => '/images/brand/shubhanga-logo.webp',
     'logo_icon' => '/images/brand/shubhanga-icon.png',
+    'logo_mark' => '/images/brand/shubhanga-icon.webp',
+    'footer_line' => 'Education First, Business Next.',
 
     // Sample hero photo (Wikimedia Commons, CC BY 2.0, Shixart1985), saved
     // locally in public/images/site. Replace with the client's own photo.
     'hero_image' => '/images/site/hero-library.webp',
 
-    'announcement' => 'Free shipping on prepaid orders above ₹499. Cash on delivery available.',
+    // A thin bar above the header, switched on in Admin > Settings.
+    'announcement_on' => false,
+    'announcement' => 'Free shipping on prepaid orders above {free_shipping}.',
+
+    // Turned off in Admin > Settings. Stays on while online payment is not set up.
+    'cod_enabled' => true,
 
     // Editable in Admin > Settings.
     'shipping' => [
         'fee' => 49,
         'free_from' => 499,
+        'per_kg' => 0,   // each kg after the first
+        'cod_fee' => 0,  // on top of the delivery charge
+        'cod_min' => 0,
+        'cod_max' => 0,
     ],
+
+    'return_days' => 7,
+    'low_stock_at' => 10,
+    'low_stock_email' => false,
+    'cart_reminder' => false,
+    'maintenance' => false,
+    'maintenance_text' => 'We are making a few changes and will be back soon.',
+
+    // 4901 is the HSN code for printed books, which are exempt from GST.
+    'invoice' => ['gstin' => '', 'hsn' => '4901'],
+
+    'tracking' => ['ga' => null, 'pixel' => null, 'google_verify' => null, 'bing_verify' => null],
 
     // Where enquiry and new-order alerts go. Empty: the general contact email. Editable in Admin > Settings.
     'notify_email' => env('NOTIFY_EMAIL'),

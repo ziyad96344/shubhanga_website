@@ -15,14 +15,88 @@ class Setting extends Model
      * Settings the admin can edit, and the config value each one overrides.
      * The config files keep the defaults; the database wins when filled.
      *
-     * Types: text, textarea, number, email, url, select (choices in OPTIONS)
+     * Types: text, textarea, number, email, url, toggle, image, select (choices in OPTIONS)
      * and secret (stored encrypted, never shown again once saved).
      */
     public const DEFINITIONS = [
         'store' => [
             'shipping_fee' => ['Shipping fee (₹)', 'number', 'site.shipping.fee'],
             'free_shipping_from' => ['Free shipping on prepaid orders from (₹)', 'number', 'site.shipping.free_from'],
+            'shipping_per_kg' => ['Each extra kg after the first (₹)', 'number', 'site.shipping.per_kg'],
+            'return_days' => ['Days to ask for a return after delivery', 'number', 'site.return_days'],
+            'cod_enabled' => ['Cash on delivery', 'toggle', 'site.cod_enabled'],
+            'cod_fee' => ['Extra cash on delivery charge (₹)', 'number', 'site.shipping.cod_fee'],
+            'cod_min' => ['Cash on delivery from (₹, 0 for any)', 'number', 'site.shipping.cod_min'],
+            'cod_max' => ['Cash on delivery up to (₹, 0 for any)', 'number', 'site.shipping.cod_max'],
+            'low_stock_at' => ['Warn when stock falls to', 'number', 'site.low_stock_at'],
+            'low_stock_email' => ['Daily low stock email', 'toggle', 'site.low_stock_email'],
+            'cart_reminder' => ['Remind customers of a cart they left', 'toggle', 'site.cart_reminder'],
+            'invoice_gstin' => ['GSTIN on invoices', 'text', 'site.invoice.gstin'],
+            'invoice_hsn' => ['HSN code on invoices', 'text', 'site.invoice.hsn'],
+            'announcement_on' => ['Show the announcement bar', 'toggle', 'site.announcement_on'],
             'announcement' => ['Announcement line', 'text', 'site.announcement'],
+            'maintenance' => ['Maintenance mode', 'toggle', 'site.maintenance'],
+            'maintenance_text' => ['Message during maintenance', 'text', 'site.maintenance_text'],
+        ],
+        'tracking' => [
+            'ga_id' => ['Google Analytics or Ads ID', 'text', 'site.tracking.ga'],
+            'pixel_id' => ['Meta Pixel ID', 'text', 'site.tracking.pixel'],
+            'google_verify' => ['Google Search Console code', 'text', 'site.tracking.google_verify'],
+            'bing_verify' => ['Bing Webmaster code', 'text', 'site.tracking.bing_verify'],
+        ],
+        'brand' => [
+            'brand_logo' => ['Full logo', 'image', 'site.logo'],
+            'brand_mark' => ['Small logo beside the name', 'image', 'site.logo_mark'],
+            'brand_tagline' => ['Tagline', 'text', 'site.tagline'],
+            'footer_line' => ['Line under the footer logo', 'text', 'site.footer_line'],
+        ],
+        'about' => [
+            'about_intro' => ['Introduction', 'textarea', 'content.about.intro'],
+            'about_story' => ['Our story', 'textarea', 'content.about.story'],
+            'about_vision' => ['Our vision', 'textarea', 'content.about.vision'],
+            'about_mission' => ['Our mission', 'textarea', 'content.about.mission'],
+            'about_image' => ['Photo', 'image', 'content.about.image'],
+        ],
+        'sections' => [
+            'show_releases' => ['New releases', 'toggle', 'home.releases.on'],
+            'show_journey' => ['Journey by stage', 'toggle', 'home.journey.on'],
+            'show_trending' => ['Explore our books', 'toggle', 'home.trending.on'],
+            'show_inside' => ['Look inside', 'toggle', 'home.inside.on'],
+            'show_early' => ['Early learning', 'toggle', 'home.early.on'],
+            'show_stories' => ['Testimonials', 'toggle', 'home.stories.on'],
+            'show_schools' => ['For schools', 'toggle', 'home.schools.on'],
+            'show_resources' => ['Resources and blog', 'toggle', 'home.resources.on'],
+        ],
+        'seo' => [
+            'site_full_name' => ['Store name', 'text', 'site.full_name'],
+            'home_seo_title' => ['Home page title on Google', 'text', 'home.title'],
+            'home_seo_description' => ['Home page description on Google', 'textarea', 'home.description'],
+        ],
+        'home' => [
+            'home_releases_eyebrow' => ['New releases: small line', 'text', 'home.releases.eyebrow'],
+            'home_releases_title' => ['New releases: heading', 'text', 'home.releases.title'],
+            'home_releases_text' => ['New releases: text', 'textarea', 'home.releases.text'],
+            'home_journey_eyebrow' => ['Journey by stage: small line', 'text', 'home.journey.eyebrow'],
+            'home_journey_title' => ['Journey by stage: heading', 'text', 'home.journey.title'],
+            'home_journey_text' => ['Journey by stage: text', 'textarea', 'home.journey.text'],
+            'home_trending_eyebrow' => ['Explore our books: small line', 'text', 'home.trending.eyebrow'],
+            'home_trending_title' => ['Explore our books: heading', 'text', 'home.trending.title'],
+            'home_trending_text' => ['Explore our books: text', 'textarea', 'home.trending.text'],
+            'home_inside_eyebrow' => ['Look inside: small line', 'text', 'home.inside.eyebrow'],
+            'home_inside_title' => ['Look inside: heading', 'text', 'home.inside.title'],
+            'home_inside_text' => ['Look inside: text', 'textarea', 'home.inside.text'],
+            'home_early_eyebrow' => ['Early learning: small line', 'text', 'home.early.eyebrow'],
+            'home_early_title' => ['Early learning: heading', 'text', 'home.early.title'],
+            'home_early_text' => ['Early learning: text', 'textarea', 'home.early.text'],
+            'home_stories_eyebrow' => ['Testimonials: small line', 'text', 'home.stories.eyebrow'],
+            'home_stories_title' => ['Testimonials: heading', 'text', 'home.stories.title'],
+            'home_stories_text' => ['Testimonials: text', 'textarea', 'home.stories.text'],
+            'home_schools_eyebrow' => ['For schools: small line', 'text', 'home.schools.eyebrow'],
+            'home_schools_title' => ['For schools: heading', 'text', 'home.schools.title'],
+            'home_schools_text' => ['For schools: text', 'textarea', 'home.schools.text'],
+            'home_resources_eyebrow' => ['Resources: small line', 'text', 'home.resources.eyebrow'],
+            'home_resources_title' => ['Resources: heading', 'text', 'home.resources.title'],
+            'home_resources_text' => ['Resources: text', 'textarea', 'home.resources.text'],
         ],
         'contact' => [
             'contact_email' => ['General email', 'email', 'site.contact.email'],
@@ -60,7 +134,7 @@ class Setting extends Model
     ];
 
     /** Groups whose rows start empty: their defaults stay in .env and only a filled value overrides them. */
-    private const START_EMPTY = ['mail', 'payments'];
+    private const START_EMPTY = ['mail', 'payments', 'tracking'];
 
     /**
      * Creates any missing setting row, filled with its current config value,
@@ -72,6 +146,9 @@ class Setting extends Model
         foreach (self::DEFINITIONS as $group => $fields) {
             foreach ($fields as $key => [$label, $type, $configKey]) {
                 $default = in_array($group, self::START_EMPTY, true) || ! $configKey ? '' : (string) config($configKey);
+                if ($type === 'toggle') {
+                    $default = config($configKey) ? '1' : '0';
+                }
                 static::firstOrCreate(['key' => $key], [
                     'group' => $group,
                     'label' => $label,
@@ -99,6 +176,7 @@ class Setting extends Model
                 }
                 $value = match ($type) {
                     'number' => (int) $values[$key],
+                    'toggle' => $values[$key] === '1',
                     'secret' => static::decrypt($values[$key]),
                     default => $values[$key],
                 };

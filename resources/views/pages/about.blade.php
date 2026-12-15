@@ -57,7 +57,7 @@
             <ol class="timeline" data-reveal-cards>
                 @foreach ($about['timeline'] as $step)
                     <li>
-                        <span class="timeline-year">{{ $step['year'] }}</span>
+                        <span class="timeline-year">{{ $step['title'] }}</span>
                         <p>{{ $step['text'] }}</p>
                     </li>
                 @endforeach

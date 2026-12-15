@@ -2,9 +2,9 @@
     <div class="wrap" style="position: relative">
         <div class="section-head section-head--split">
             <div style="display: grid; gap: 22px; justify-items: start">
-                <p class="eyebrow">For schools</p>
-                <h2 id="schools-title" data-split>Working with <em>schools and booksellers</em></h2>
-                <p>Trusted by 1000+ schools across India for quality, error-free, syllabus-mapped learning resources.</p>
+                <p class="eyebrow">{{ config('home.schools.eyebrow') }}</p>
+                <h2 id="schools-title" data-split>{{ \App\Support\Text::heading(config('home.schools.title')) }}</h2>
+                <p>{{ config('home.schools.text') }}</p>
             </div>
             <span class="chalk" aria-hidden="true">replies within 2 working days</span>
         </div>

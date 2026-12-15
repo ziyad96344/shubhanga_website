@@ -5,6 +5,10 @@ Hello {{ strtok($order->name, ' ') }},
 
 {{ $line }}
 
+@if ($order->status === 'shipped' && $order->tracking_url)
+Follow the parcel{{ $order->courier ? ' with '.$order->courier : '' }}: {{ $order->tracking_url }}
+
+@endif
 <x-mail::button :url="$url">
 {{ $order->user_id ? 'View your order' : 'Track your order' }}
 </x-mail::button>

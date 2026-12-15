@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Account;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Controller;
 use App\Models\Address;
+use App\Mail\Notice;
 use App\Models\Order;
+use App\Models\OrderReturn;
 use App\Support\Cart;
 use App\Support\Catalog;
 use App\Support\Orders;
@@ -13,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password as PasswordRule;
@@ -62,7 +65,7 @@ class AccountController extends Controller
         $order = $this->findOrder($request, $number);
 
         return view('account.orders.show', [
-            'order' => $order->load('items'),
+            'order' => $order->load('items', 'returns'),
             // The thank-you banner only for an order that is still live (a cancel redirects back to this URL).
             'justPlaced' => $request->boolean('placed') && $order->status !== 'cancelled',
         ]);
@@ -83,6 +86,38 @@ class AccountController extends Controller
         $refunded = $order->fresh()->payment_status === 'refunded';
 
         return back()->with('status', 'Order '.$order->number.' cancelled.'.($refunded ? ' Your refund has been started.' : ''));
+    }
+
+    /** Asks to send back some books of a delivered order. The store decides in Admin > Returns. */
+    public function requestReturn(Request $request, string $number)
+    {
+        $order = $this->findOrder($request, $number)->load('items');
+        if (! $order->canBeReturned()) {
+            return back()->with('error', 'This order can no longer be returned here. Please contact us.');
+        }
+
+        $data = $request->validate([
+            'wants' => ['required', Rule::in(['refund', 'replacement'])],
+            'return_reason' => ['required', Rule::in(OrderReturn::REASONS)],
+            'details' => ['nullable', 'string', 'max:1000'],
+            'items' => ['required', 'array'],
+            'items.*' => ['nullable', 'integer', 'min:0'],
+        ], ['required' => 'Please fill in this field.']);
+
+        $items = $order->items->mapWithKeys(fn ($item) => [$item->id => min($item->qty, (int) ($data['items'][$item->id] ?? 0))])->filter()->all();
+        if (! $items) {
+            return back()->withInput()->withErrors(['items' => 'Choose at least one book.']);
+        }
+
+        $order->returns()->create(['wants' => $data['wants'], 'reason' => $data['return_reason'], 'details' => $data['details'] ?? null, 'items' => $items]);
+        $order->log('Return requested: '.$data['return_reason']);
+        try {
+            Mail::to(config('site.notify_email') ?: config('site.contact.email'))->send(new Notice('Return request for order '.$order->number, [$order->name.' asks for a '.$data['wants'].'. Reason: '.$data['return_reason'].'.'], button: 'Open returns', link: route('admin.returns.index')));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return back()->with('status', 'We have your return request and will reply by email.');
     }
 
     /** Puts every in-stock book from a past order back in the cart. */

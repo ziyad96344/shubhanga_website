@@ -1,10 +1,5 @@
 @php
-    $seoParts = array_filter([
-        $active['board'] ?? null,
-        isset($active['section']) ? \App\Support\Catalog::sectionLabel($active['section']) : null,
-        isset($active['class']) ? \App\Support\Catalog::classLabel($active['class']) : null,
-        $active['subject'] ?? null,
-    ]);
+    $seoParts = collect($active)->map(fn ($value, $key) => \App\Support\Catalog::label($key, $value))->all();
     $seoTitle = $seoParts ? implode(' ', $seoParts).' books' : 'School books, Nursery to Grade 10';
     $seoDescription = $seoParts
         ? 'Shubhanga '.implode(', ', $seoParts).' books: NEP 2020 aligned, syllabus-mapped and error-free. See every title with price and order online or through your school.'
@@ -12,23 +7,20 @@
     $seoCanonical = route('books.index', array_intersect_key($active, array_flip(['board', 'section', 'class', 'subject'])));
 @endphp
 @extends('layouts.app', [
-    'title' => $seoTitle.' | '.config('site.full_name'),
-    'description' => $seoDescription,
+    'title' => ($category['seo_title'] ?? null) ?: $seoTitle.' | '.config('site.full_name'),
+    'description' => ($category['seo_description'] ?? null) ?: $seoDescription,
     'canonical' => $seoCanonical,
     'noindex' => request()->hasAny(['q', 'sort', 'page']) || count($active) > 2,
 ])
 
 @php
     $labels = ['board' => 'Board', 'section' => 'Section', 'class' => 'Grade', 'subject' => 'Subject'];
-    $display = fn ($key, $value) => match ($key) {
-        'class' => \App\Support\Catalog::classLabel($value),
-        'section' => \App\Support\Catalog::sectionLabel($value),
-        default => $value,
-    };
+    $display = fn ($key, $value) => \App\Support\Catalog::label($key, $value);
     $heading = match (true) {
         $q !== '' => 'Results for <em>“'.e($q).'”</em>',
-        isset($active['board']) => e($active['board']).' <em>books</em>',
-        isset($active['class']) => \App\Support\Catalog::classLabel($active['class']).' <em>books</em>',
+        isset($active['board']) => e($display('board', $active['board'])).' <em>books</em>',
+        isset($active['class']) => e($display('class', $active['class'])).' <em>books</em>',
+        count($active) === 1 => e($display(array_key_first($active), reset($active))).' <em>books</em>',
         default => 'School <em>books</em>',
     };
 @endphp
@@ -38,7 +30,7 @@
         'crumbs' => ['Books' => null],
         'eyebrow' => 'Catalogue',
         'title' => $heading,
-        'intro' => 'Nursery to Grade 10 for CBSE and eleven state boards. Pick your board, then the section and grade, just like our book lists by state.',
+        'intro' => ($category['intro'] ?? null) ?: 'Nursery to Grade 10 for CBSE and eleven state boards. Pick your board, then the section and grade, just like our book lists by state.',
     ])
 
     <form method="get" action="{{ route('books.index') }}" class="wrap catalogue" data-catalogue>
@@ -63,7 +55,7 @@
                         @foreach ($options as $option)
                             <label class="filter-option">
                                 <input type="radio" name="{{ $key }}" value="{{ $option }}" @checked(($active[$key] ?? null) === $option)>
-                                <span>{{ $key === 'section' ? \App\Support\Catalog::sectionLabel($option) : $option }}</span>
+                                <span>{{ $key === 'class' && is_numeric($option) && $display($key, $option) === 'Grade '.$option ? $option : $display($key, $option) }}</span>
                             </label>
                         @endforeach
                     </div>

@@ -4,9 +4,9 @@
     <div class="wrap">
         <div class="section-head section-head--split">
             <div style="display: grid; gap: 22px; justify-items: start">
-                <p class="eyebrow">Early learning</p>
-                <h2 id="early-title" data-split>For the <em>youngest</em> readers</h2>
-                <p>Four complete pre-primary kits from Play Group to PP2: Little Steps, KinderQuest, Mellominds and SparkNest, plus handwriting and language books.</p>
+                <p class="eyebrow">{{ config('home.early.eyebrow') }}</p>
+                <h2 id="early-title" data-split>{{ \App\Support\Text::heading(config('home.early.title')) }}</h2>
+                <p>{{ config('home.early.text') }}</p>
             </div>
             <a href="{{ route('books.index', ['section' => 'Pre-primary']) }}" class="btn btn--ghost">See all early learning</a>
         </div>

@@ -50,10 +50,12 @@ class RazorpayWebhookController extends Controller
 
             case 'refund.processed':
                 $refund = $request->input('payload.refund.entity', []);
+                // Razorpay sends the sum of all refunds on the payment; the order counts as refunded once that is the full amount.
+                $back = max((int) $order->refunded_amount, (int) round(($payment['amount_refunded'] ?? $refund['amount'] ?? $order->total * 100) / 100));
                 $order->update([
-                    'payment_status' => 'refunded',
+                    'payment_status' => $back >= $order->total ? 'refunded' : $order->payment_status,
                     'razorpay_refund_id' => $refund['id'] ?? $order->razorpay_refund_id,
-                    'refunded_amount' => (int) round(($refund['amount'] ?? $order->total * 100) / 100),
+                    'refunded_amount' => $back,
                 ]);
                 break;
         }

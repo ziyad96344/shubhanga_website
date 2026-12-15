@@ -3,9 +3,9 @@
 <section class="inside tone-dark" aria-labelledby="inside-title" data-inside>
     <div class="wrap inside-grid">
         <div class="inside-copy">
-            <p class="eyebrow">Look inside</p>
-            <h2 id="inside-title" data-split>Open any chapter <em>before you order</em></h2>
-            <p>Every book page has sample chapters, so teachers can check the language, exercises and layout first.</p>
+            <p class="eyebrow">{{ config('home.inside.eyebrow') }}</p>
+            <h2 id="inside-title" data-split>{{ \App\Support\Text::heading(config('home.inside.title')) }}</h2>
+            <p>{{ config('home.inside.text') }}</p>
             <ul>
                 <li>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>

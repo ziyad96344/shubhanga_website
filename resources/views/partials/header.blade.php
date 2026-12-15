@@ -2,24 +2,27 @@
     $catalog = config('catalog');
 @endphp
 
-<header class="site-header {{ str_contains($__env->yieldContent('body_class'), 'has-hero') ? 'is-clear' : '' }}" data-header>
+<header class="site-header {{ str_contains($__env->yieldContent('body_class'), 'has-hero') ? 'is-clear' : '' }}" data-header @if ($announcement ?? '') style="--header-h: 84px" @endif>
+    @if ($announcement ?? '')
+        <p class="flex h-8 items-center justify-center bg-brand-deep px-4 text-xs font-medium text-white"><span class="truncate">{{ $announcement }}</span></p>
+    @endif
     <div class="wrap header-row">
         @include('partials.logo')
 
         <nav class="main-nav" aria-label="Main">
             <ul>
-                <li><a href="{{ route('books.index', ['section' => 'Pre-primary']) }}">Pre-primary</a></li>
-                <li>
-                    <button type="button" aria-expanded="false" aria-controls="mega-school" data-mega-toggle>
-                        School books
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                    </button>
-                </li>
-                <li><a href="{{ route('books.index', ['section' => 'CBSE High School']) }}">Smart Scores</a></li>
-                <li><a href="{{ route('resources') }}">Free resources</a></li>
-                <li><a href="{{ route('forms.show', 'specimen-copy') }}">For teachers</a></li>
-                <li><a href="{{ route('blog.index') }}">Blog</a></li>
-                <li><a href="{{ route('forms.show', 'contact') }}">Contact</a></li>
+                @foreach (\App\Models\Content::menu('header') as $link)
+                    @if ($link['url'] === '#books')
+                        <li>
+                            <button type="button" aria-expanded="false" aria-controls="mega-school" data-mega-toggle>
+                                {{ $link['title'] }}
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                        </li>
+                    @else
+                        <li><a href="{{ $link['url'] }}" @if (Str::startsWith($link['url'], 'http')) target="_blank" rel="noopener" @endif>{{ $link['title'] }}</a></li>
+                    @endif
+                @endforeach
             </ul>
         </nav>
 
@@ -34,7 +37,7 @@
                     </button>
                     <div class="account-pop" id="account-pop" hidden data-account-pop>
                         <p class="account-pop-name">{{ auth()->user()->name }}<small>{{ auth()->user()->email }}</small></p>
-                        @if (auth()->user()->isAdmin())
+                        @if (auth()->user()->isStaff())
                             <a href="{{ route('admin.dashboard') }}">Admin panel</a>
                         @endif
                         <a href="{{ route('account.dashboard') }}">My account</a>
@@ -78,11 +81,12 @@
 
     @php
         $bookCount = \App\Support\Catalog::books()->count();
-        $gradeGroups = [
-            'Pre-primary' => ['Play Group', 'Nursery', 'PP1', 'PP2'],
-            'Primary' => ['1', '2', '3', '4', '5'],
-            'Middle and high' => ['6', '7', '8', '9', '10'],
-        ];
+        // Grades come from Admin > Categories; a new one falls into the right row by its number.
+        $gradeGroups = collect($catalog['classes'])->groupBy(fn ($class) => match (true) {
+            ! is_numeric($class) => 'Pre-primary',
+            (int) $class <= 5 => 'Primary',
+            default => 'Middle and high',
+        });
     @endphp
     <div class="mega" id="mega-school" data-mega>
         <div class="wrap mega-grid">
@@ -90,7 +94,7 @@
                 <h3>By board</h3>
                 <ul class="mega-boards">
                     @foreach ($catalog['boards'] as $board)
-                        <li><a href="{{ route('books.index', ['board' => $board]) }}">{{ $board }}</a></li>
+                        <li><a href="{{ route('books.index', ['board' => $board]) }}">{{ \App\Support\Catalog::label('board', $board) }}</a></li>
                     @endforeach
                 </ul>
             </div>
@@ -145,14 +149,9 @@
         </button>
     </div>
     <nav aria-label="Mobile">
-        <a href="{{ route('books.index', ['section' => 'Pre-primary']) }}">Pre-primary</a>
-        <a href="{{ route('books.index') }}">School books</a>
-        <a href="{{ route('books.index', ['section' => 'CBSE High School']) }}">Smart Scores</a>
-        <a href="{{ route('resources') }}">Free resources</a>
-        <a href="{{ route('forms.show', 'specimen-copy') }}">For teachers</a>
-        <a href="{{ route('blog.index') }}">Blog</a>
-        <a href="{{ route('about') }}">About us</a>
-        <a href="{{ route('forms.show', 'contact') }}">Contact</a>
+        @foreach (\App\Models\Content::menu('header')->concat(\App\Models\Content::menu('mobile')) as $link)
+            <a href="{{ $link['url'] === '#books' ? route('books.index') : $link['url'] }}">{{ $link['title'] }}</a>
+        @endforeach
         @auth
             <a href="{{ route('account.dashboard') }}">My account</a>
         @else

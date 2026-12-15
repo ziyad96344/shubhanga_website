@@ -1,9 +1,13 @@
+@php
+    $stories = \App\Models\Content::list('testimonial');
+@endphp
+@if ($stories->isNotEmpty())
 <section class="section tone-dark stories" aria-labelledby="stories-title">
     <div class="wrap section-head section-head--split stories-head">
         <div style="display: grid; gap: 18px; justify-items: start">
-            <p class="eyebrow">In their words</p>
-            <h2 id="stories-title" data-split>Inspiring minds, <em>enriching lives</em></h2>
-            <p>Feedback from students, teachers and principals who use our books every day.</p>
+            <p class="eyebrow">{{ config('home.stories.eyebrow') }}</p>
+            <h2 id="stories-title" data-split>{{ \App\Support\Text::heading(config('home.stories.title')) }}</h2>
+            <p>{{ config('home.stories.text') }}</p>
         </div>
         <div class="carousel-nav">
             <button type="button" class="round-btn" aria-label="Previous reviews" data-track-prev>
@@ -16,9 +20,9 @@
     </div>
 
     <div class="track story-track" data-track data-reveal-cards>
-        @foreach (config('catalog.stories') as $story)
+        @foreach ($stories as $story)
             @php
-                $initials = collect(explode(' ', preg_replace('/^(Mrs?\.|Ms\.)\s*/', '', $story['name'])))
+                $initials = collect(explode(' ', preg_replace('/^(Mrs?\.|Ms\.)\s*/', '', $story['title'])))
                     ->map(fn ($part) => mb_substr($part, 0, 1))
                     ->take(2)
                     ->implode('');
@@ -38,11 +42,12 @@
                 <figcaption class="story-meta">
                     <span class="story-avatar" aria-hidden="true">{{ $initials }}</span>
                     <span>
-                        <strong>{{ $story['name'] }}</strong>
-                        <span>{{ $story['role'] }}</span>
+                        <strong>{{ $story['title'] }}</strong>
+                        <span>{{ $story['role'] ?? '' }}</span>
                     </span>
                 </figcaption>
             </figure>
         @endforeach
     </div>
 </section>
+@endif

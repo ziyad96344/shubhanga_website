@@ -19,7 +19,7 @@
     <dl class="summary-rows">
         <div><dt>Subtotal</dt><dd>₹{{ number_format($cart['subtotal']) }}</dd></div>
         @if ($discount)
-            <div class="summary-discount"><dt>Coupon {{ $cart['coupon']['code'] }}</dt><dd>−₹{{ number_format($discount) }}</dd></div>
+            <div class="summary-discount"><dt>{{ ($cart['coupon']['automatic'] ?? false) ? 'Offer' : 'Coupon' }} {{ $cart['coupon']['code'] }}</dt><dd>−₹{{ number_format($discount) }}</dd></div>
         @endif
         <div><dt>Shipping</dt><dd data-summary-shipping>{{ $shipping ? '₹'.$shipping : 'Free' }}</dd></div>
         <div class="summary-total"><dt>Total</dt><dd data-summary-total>₹{{ number_format($cart['subtotal'] - $discount + $shipping) }}</dd></div>
@@ -48,7 +48,7 @@
     @if ($left > 0)
         <p class="summary-note">Add ₹{{ number_format($left) }} more for free shipping on prepaid orders.</p>
     @else
-        <p class="summary-note">Free shipping on prepaid orders. Cash on delivery adds ₹{{ config('site.shipping.fee') }}.</p>
+        <p class="summary-note">Free shipping on prepaid orders.@if (\App\Support\Cart::codEnabled()) Cash on delivery may add a delivery charge.@endif</p>
     @endif
 
     @empty($checkout)
@@ -60,6 +60,6 @@
     <ul class="summary-trust">
         <li>Secure payment</li>
         <li>Dispatched in 2 working days</li>
-        <li>Easy 7-day returns</li>
+        <li>Easy {{ config('site.return_days') }}-day returns</li>
     </ul>
 </aside>

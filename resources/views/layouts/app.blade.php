@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html lang="en-IN">
+@php
+    $announcement = config('site.announcement_on') ? \App\Support\Text::amounts(config('site.announcement')) : '';
+@endphp
+<html lang="en-IN" @if ($announcement) style="--header-h: 116px" @endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @php
-        $pageTitle = $title ?? config('site.full_name').' | NEP 2020 School Books for CBSE and State Boards, Nursery to Grade 10';
+        $pageTitle = $title ?? config('home.title');
         $pageDescription = Str::limit($description ?? 'Shubhanga Publications, Hyderabad: NEP 2020 aligned pre-primary, primary and high school books from Nursery to Grade 10 for CBSE and state boards in eleven states. Specimen copies for schools.', 160);
         $pageImage = $image ?? config('site.hero_image');
         $pageImage = Str::startsWith($pageImage, 'http') ? $pageImage : url($pageImage);
@@ -80,6 +83,7 @@
     @endif
     @fonts
     @vite(['resources/css/app.css', 'resources/css/account.css', 'resources/js/app.js'])
+    @include('partials.tracking')
     @stack('head')
 </head>
 <body class="@yield('body_class')">
@@ -88,7 +92,7 @@
     <div class="preloader" aria-hidden="true" data-preloader>
         <div class="preloader-frame"></div>
         <div class="preloader-center">
-            <img src="{{ asset('images/brand/shubhanga-logo.webp') }}" alt="" class="preloader-logo" width="320" height="158">
+            <img src="{{ asset(config('site.logo')) }}" alt="" class="preloader-logo" width="320" height="158">
             <span class="preloader-tag">{{ config('site.tagline') }}</span>
         </div>
         <span class="preloader-count" data-preloader-count>0</span>

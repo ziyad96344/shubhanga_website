@@ -4,6 +4,10 @@
 @section('crumb', 'Reports')
 @section('heading')Sales <em>report</em>@endsection
 
+@section('actions')
+    <a href="{{ request()->fullUrlWithQuery(['export' => 'books']) }}" class="btn btn--ghost btn--sm">Books sold (CSV)</a>
+@endsection
+
 @section('content')
     <form method="get" class="card card-pad toolbar">
         <div class="filters">

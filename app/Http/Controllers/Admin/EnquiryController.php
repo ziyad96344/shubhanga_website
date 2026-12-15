@@ -14,6 +14,25 @@ class EnquiryController extends Controller
 
     public function index(Request $request)
     {
+        return view('admin.enquiries.index', [
+            'enquiries' => $this->filtered($request)->latest()->paginate(20)->withQueryString(),
+            'types' => $this->types(),
+            'counts' => Enquiry::selectRaw('type, COUNT(*) as c')->groupBy('type')->pluck('c', 'type'),
+        ]);
+    }
+
+    public function export(Request $request)
+    {
+        $types = $this->types();
+        $text = fn ($data) => collect($data ?? [])->filter(fn ($v) => is_scalar($v) && ! str_starts_with((string) $v, 'enquiries/'))->map(fn ($v, $k) => \Illuminate\Support\Str::headline($k).': '.$v)->implode('; ');
+        \App\Models\ActivityLog::record('Enquiries exported');
+
+        return \App\Support\Csv::download($request->input('type') === 'newsletter' ? 'newsletter' : 'enquiries', ['Date', 'Form', 'Name', 'Email', 'Phone', 'Status', 'Details'],
+            $this->filtered($request)->latest()->get()->map(fn ($e) => [$e->created_at->format('Y-m-d H:i'), $types[$e->type] ?? $e->type, $e->name, $e->email, $e->phone, self::STATUSES[$e->status] ?? $e->status, $text($e->data)]));
+    }
+
+    private function filtered(Request $request)
+    {
         $query = Enquiry::query();
 
         if ($request->filled('type')) {
@@ -27,11 +46,7 @@ class EnquiryController extends Controller
             $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('email', 'like', $term)->orWhere('phone', 'like', $term));
         }
 
-        return view('admin.enquiries.index', [
-            'enquiries' => $query->latest()->paginate(20)->withQueryString(),
-            'types' => $this->types(),
-            'counts' => Enquiry::selectRaw('type, COUNT(*) as c')->groupBy('type')->pluck('c', 'type'),
-        ]);
+        return $query;
     }
 
     public function show(Enquiry $enquiry)

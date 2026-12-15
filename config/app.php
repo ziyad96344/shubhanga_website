@@ -65,7 +65,8 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // Sale dates, schedules and order times are all in Indian time.
+    'timezone' => 'Asia/Kolkata',
 
     /*
     |--------------------------------------------------------------------------

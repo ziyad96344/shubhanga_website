@@ -4,6 +4,10 @@
 @section('crumb', 'Messages')
 @section('heading')Website <em>enquiries</em>@endsection
 
+@section('actions')
+    <a href="{{ route('admin.enquiries.export', request()->query()) }}" class="btn btn--ghost btn--sm">Download CSV</a>
+@endsection
+
 @section('content')
     <div class="tabs">
         <a href="{{ route('admin.enquiries.index', request()->except(['type', 'page'])) }}" class="tab {{ request('type') ? '' : 'is-active' }}">All <b>{{ $counts->sum() }}</b></a>

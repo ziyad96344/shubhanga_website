@@ -17,6 +17,7 @@
 @endphp
 
 @section('account')
+    @includeWhen($justPlaced, 'partials.track-purchase')
     @if ($justPlaced)
         <div class="placed-banner">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>
@@ -54,7 +55,7 @@
                     @endforeach
                 </ol>
                 @if ($order->tracking_number && in_array($order->status, ['shipped', 'delivered'], true))
-                    <p class="tracking-line">Courier tracking number: <strong>{{ $order->tracking_number }}</strong></p>
+                    <p class="tracking-line">{{ $order->courier ?: 'Courier' }} tracking number: <strong>{{ $order->tracking_number }}</strong>@if ($order->tracking_url) <a href="{{ $order->tracking_url }}" target="_blank" rel="noopener" class="font-semibold text-brand underline underline-offset-4">Track parcel</a>@endif</p>
                 @endif
             @endif
 
@@ -64,7 +65,7 @@
                     @foreach ($order->items as $item)
                         <li>
                             <span class="summary-thumb"><img src="{{ $item->image }}" alt=""><b>{{ $item->qty }}</b></span>
-                            <span class="summary-name"><a href="{{ route('books.show', $item->slug) }}">{{ $item->name }}</a><small>{{ $item->meta }} · ₹{{ number_format($item->price) }} each</small></span>
+                            <span class="summary-name"><a href="{{ route('books.show', $item->slug) }}">{{ $item->name }}</a><small>{{ $item->meta }} · ₹{{ number_format($item->price) }} each</small>@if ($order->status === 'delivered')<a href="{{ route('books.show', $item->slug) }}#reviews" class="text-sm font-semibold text-brand underline-offset-4 hover:underline">Write a review</a>@endif</span>
                             <span>₹{{ number_format($item->line_total) }}</span>
                         </li>
                     @endforeach
@@ -72,12 +73,61 @@
                 <dl class="summary-rows">
                     <div><dt>Subtotal</dt><dd>₹{{ number_format($order->subtotal) }}</dd></div>
                     @if ($order->discount)
-                        <div class="summary-discount"><dt>Coupon {{ $order->coupon_code }}</dt><dd>−₹{{ number_format($order->discount) }}</dd></div>
+                        <div class="summary-discount"><dt>{{ $order->coupon_code ? 'Coupon '.$order->coupon_code : 'Discount' }}</dt><dd>−₹{{ number_format($order->discount) }}</dd></div>
                     @endif
                     <div><dt>Shipping</dt><dd>{{ $order->shipping ? '₹'.$order->shipping : 'Free' }}</dd></div>
                     <div class="summary-total"><dt>Total</dt><dd>₹{{ number_format($order->total) }}</dd></div>
+                    @if ($order->refunded_amount)<div><dt>Refunded</dt><dd>₹{{ number_format($order->refunded_amount) }}</dd></div>@endif
                 </dl>
             </div>
+
+            @foreach ($order->returns as $return)
+                <div class="order-box">
+                    <h2>Return: {{ strtolower(\App\Models\OrderReturn::STATUSES[$return->status]) }}</h2>
+                    <p>{{ $return->reason }}, asked for a {{ $return->wants }} on {{ $return->created_at->format('j M Y') }}.</p>
+                    @if ($return->refunded)<p>₹{{ number_format($return->refunded) }} refunded.</p>@endif
+                    @if ($return->note)<p class="aside-muted">{{ $return->note }}</p>@endif
+                </div>
+            @endforeach
+
+            @if ($order->canBeReturned())
+                <details class="cancel-box" @if ($errors->hasAny(['wants', 'return_reason', 'items'])) open @endif>
+                    <summary>Return or replace books</summary>
+                    <form method="post" action="{{ route('account.orders.return', $order->number) }}" class="form-grid">
+                        @csrf
+                        <div class="field">
+                            <label for="r-wants">You would like</label>
+                            <select id="r-wants" name="wants" class="select" required>
+                                <option value="refund" @selected(old('wants') === 'refund')>A refund</option>
+                                <option value="replacement" @selected(old('wants') === 'replacement')>A replacement</option>
+                            </select>
+                        </div>
+                        <div class="field {{ $errors->has('return_reason') ? 'has-error' : '' }}">
+                            <label for="r-reason">Reason</label>
+                            <select id="r-reason" name="return_reason" class="select" required>
+                                <option value="" disabled @selected(! old('return_reason'))>Choose a reason</option>
+                                @foreach (\App\Models\OrderReturn::REASONS as $r)<option @selected(old('return_reason') === $r)>{{ $r }}</option>@endforeach
+                            </select>
+                            @error('return_reason')<span class="field-error">{{ $message }}</span>@enderror
+                        </div>
+                        <fieldset class="field--wide grid gap-3">
+                            <legend class="mb-2 font-semibold">Copies to send back</legend>
+                            @foreach ($order->items as $item)
+                                <label class="flex items-center justify-between gap-4 text-sm">
+                                    <span>{{ $item->name }}<small class="block text-ink/60">{{ $item->meta }}</small></span>
+                                    <input type="number" name="items[{{ $item->id }}]" min="0" max="{{ $item->qty }}" value="{{ old('items.'.$item->id, 0) }}" class="field-input !w-20">
+                                </label>
+                            @endforeach
+                            @error('items')<span class="field-error">{{ $message }}</span>@enderror
+                        </fieldset>
+                        <div class="field field--wide">
+                            <label for="r-details">What went wrong (optional)</label>
+                            <textarea id="r-details" name="details" rows="3" maxlength="1000" class="field-input">{{ old('details') }}</textarea>
+                        </div>
+                        <div class="field--wide"><button type="submit" class="btn btn--ghost">Send request</button></div>
+                    </form>
+                </details>
+            @endif
 
             @if ($order->canBeCancelled())
                 <details class="cancel-box" @if ($errors->has('reason')) open @endif>

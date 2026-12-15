@@ -25,7 +25,8 @@ class Orders
     {
         $changed = DB::transaction(function () use ($order, $paymentId) {
             $fresh = Order::lockForUpdate()->find($order->id);
-            if ($fresh->payment_status === 'paid') {
+            // A refunded order was paid once already; a late webhook must not open it again.
+            if (in_array($fresh->payment_status, ['paid', 'refunded'], true)) {
                 return false;
             }
 
@@ -79,7 +80,9 @@ class Orders
                 'cancelled_at' => now(),
                 'cancel_reason' => $reason,
             ]);
-            static::moveStock($order, +1);
+            foreach ($order->items as $item) {
+                Stock::giveBack($item, $item->qty, 'Order '.$order->number.' cancelled');
+            }
             if ($order->coupon_code) {
                 \App\Models\Coupon::where('code', $order->coupon_code)->where('used_count', '>', 0)->decrement('used_count');
             }
@@ -102,45 +105,95 @@ class Orders
         }
     }
 
-    /** Full refund of an online payment; records the refund on the order. */
-    public static function refund(Order $order): bool
+    /**
+     * Moves an order to a new status from the admin panel, with everything
+     * that follows from it. Returns why it could not, or null.
+     */
+    public static function setStatus(Order $order, string $status): ?string
     {
-        if ($order->payment_status === 'refunded' || ! $order->razorpay_payment_id) {
+        $was = $order->status;
+        if ($status === $was) {
+            return null;
+        }
+
+        if ($status === 'cancelled') {
+            // Books that came back through a return are already in stock.
+            if ($order->returns()->where('status', 'received')->exists()) {
+                return 'Books from order '.$order->number.' were already returned, so it cannot be cancelled.';
+            }
+            static::cancel($order, 'Cancelled by the store');
+
+            return null;
+        }
+
+        $updates = ['status' => $status];
+        if ($status === 'shipped' && ! $order->shipped_at) {
+            $updates['shipped_at'] = now();
+        }
+        if ($status === 'delivered') {
+            $updates['delivered_at'] = now();
+            if ($order->payment_method === 'cod' && $order->payment_status !== 'refunded') {
+                $updates['payment_status'] = 'paid';
+                $updates['paid_at'] = now();
+            }
+        }
+
+        if ($was === 'cancelled') {
+            // A refunded order has had its money sent back: reopening it would ship books nobody paid for.
+            if ($order->payment_status === 'refunded' || $order->razorpay_refund_id) {
+                return 'Order '.$order->number.' was refunded, so it cannot be reopened. Ask the customer to place a new order.';
+            }
+            try {
+                DB::transaction(function () use ($order) {
+                    foreach ($order->items as $item) {
+                        if ($book = Book::where('slug', $item->slug)->lockForUpdate()->first()) {
+                            Stock::take($book, $item->qty, $order->number);
+                        }
+                    }
+                });
+            } catch (OutOfStock $e) {
+                return 'Order '.$order->number.' cannot be reopened: '.$e->getMessage();
+            }
+            $updates['cancelled_at'] = null;
+            $updates['cancel_reason'] = null;
+        }
+
+        $order->update($updates);
+        static::notifyStatus($order);
+
+        return null;
+    }
+
+    /** Refund of an online payment through Razorpay, in full or for some rupees. Records it on the order. */
+    public static function refund(Order $order, ?int $amount = null): bool
+    {
+        $left = $order->refundable();
+        $amount = min($amount ?? $left, $left);
+        if ($order->payment_status === 'refunded' || ! $order->razorpay_payment_id || $amount <= 0) {
             return false;
         }
 
-        $refundId = Razorpay::refund($order);
+        $refundId = Razorpay::refund($order, $amount);
         if (! $refundId) {
             $order->update(['admin_notes' => trim($order->admin_notes."\nAutomatic refund failed on ".now()->format('j M Y H:i').'. Refund from the Razorpay dashboard.')]);
 
             return false;
         }
 
-        $order->update([
-            'payment_status' => 'refunded',
-            'razorpay_refund_id' => $refundId,
-            'refunded_amount' => $order->total,
-        ]);
+        static::recordRefund($order, $amount, $refundId);
 
         return true;
     }
 
-    /** +1 puts the order's books back on the shelf, -1 takes them again. */
-    public static function moveStock(Order $order, int $direction): void
+    /** Adds money given back to the order. It counts as refunded once all of it is back. */
+    public static function recordRefund(Order $order, int $amount, ?string $refundId = null): void
     {
-        foreach ($order->items as $item) {
-            $book = Book::where('slug', $item->slug)->first();
-            if (! $book) {
-                continue;
-            }
-            if ($direction > 0) {
-                $book->increment('stock', $item->qty);
-                $book->decrement('sold_count', min($item->qty, $book->sold_count));
-            } else {
-                $book->decrement('stock', min($item->qty, $book->stock));
-                $book->increment('sold_count', $item->qty);
-            }
-        }
+        $total = min($order->total, (int) $order->refunded_amount + $amount);
+        $order->update(array_filter(['razorpay_refund_id' => $refundId]) + [
+            'refunded_amount' => $total,
+            'payment_status' => $total >= $order->total ? 'refunded' : $order->payment_status,
+        ]);
+        $order->log('₹'.number_format($amount).' refunded'.($refundId ? ' through Razorpay' : ' by hand'));
     }
 
     /** Confirmation to the customer and an alert to the store. Each is tried on its own, so one failure does not stop the other. */
@@ -148,7 +201,7 @@ class Orders
     {
         $order->loadMissing('items');
 
-        static::send(fn () => Mail::to($order->email, $order->name)->send(new OrderPlaced($order)), $order);
+        static::notify($order, new OrderPlaced($order));
         static::send(fn () => Mail::to(config('site.notify_email') ?: config('site.contact.email'))->send(new NewOrderAlert($order)), $order);
     }
 
@@ -156,7 +209,9 @@ class Orders
     {
         $lines = [
             'packed' => 'Your order is packed and will be handed to the courier soon.',
-            'shipped' => 'Your order is on its way.'.($order->tracking_number ? ' Tracking number: '.$order->tracking_number.'.' : ''),
+            'shipped' => 'Your order is on its way'.($order->courier ? ' with '.$order->courier : '').'.'
+                .($order->tracking_number ? ' Tracking number: '.$order->tracking_number.'.' : '')
+                .($order->tracking_url ? ' Follow it here: '.$order->tracking_url : ''),
             'delivered' => 'Your order has been delivered. Thank you for choosing Shubhanga.',
             'cancelled' => 'Your order has been cancelled.'.match ($order->payment_status) {
                 'refunded' => ' A refund of ₹'.number_format($order->refunded_amount).' has been started and reaches your account in 5 to 7 working days.',
@@ -168,7 +223,16 @@ class Orders
             return;
         }
 
-        static::send(fn () => Mail::to($order->email, $order->name)->send(new OrderStatusUpdated($order, $lines[$order->status])), $order);
+        static::notify($order, new OrderStatusUpdated($order, $lines[$order->status]));
+    }
+
+    /** Any email to the customer of an order. A mail problem never breaks the change itself. */
+    public static function notify(Order $order, \Illuminate\Mail\Mailable $mail): void
+    {
+        // Orders entered by the store may have no email.
+        if ($order->email) {
+            static::send(fn () => Mail::to($order->email, $order->name)->send($mail), $order);
+        }
     }
 
     private static function send(callable $mail, Order $order): void

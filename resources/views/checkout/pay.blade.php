@@ -31,13 +31,15 @@
             </p>
         </div>
 
+        @if (\App\Support\Cart::codEnabled() && ($cod['ok'] ?? false))
         <div class="pay-alt">
-            <p>Payment not working? You can pay cash when the books arrive{{ \App\Support\Cart::shipping($order->subtotal, 'cod') ? ' (₹'.\App\Support\Cart::shipping($order->subtotal, 'cod').' delivery charge)' : '' }}.</p>
+            <p>Payment not working? You can pay cash when the books arrive{{ $cod['fee'] ? ' (₹'.number_format($cod['fee']).' delivery charge)' : '' }}.</p>
             <form method="post" action="{{ route('checkout.cod', $order->number) }}">
                 @csrf
                 <button type="submit" class="btn btn--ghost">Switch to cash on delivery</button>
             </form>
         </div>
+        @endif
 
         <form method="post" action="{{ route('checkout.verify', $order->number) }}" data-razorpay-form hidden>
             @csrf

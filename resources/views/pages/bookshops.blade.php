@@ -32,10 +32,10 @@
                 <li class="shop-card" data-shop data-state="{{ $shop['state'] }}" data-text="{{ strtolower($shop['name'].' '.$shop['city'].' '.$shop['state']) }}">
                     <span class="shop-city">{{ $shop['city'] }}, {{ $shop['state'] }}</span>
                     <h2>{{ $shop['name'] }}</h2>
-                    <p>{{ $shop['address'] }}</p>
+                    <p>{{ ($shop['address'] ?? '') }}</p>
                     <div class="shop-actions">
                         <a href="tel:{{ preg_replace('/\s+/', '', $shop['phone']) }}" class="link-arrow">{{ $shop['phone'] }}</a>
-                        <a href="https://www.google.com/maps/search/?api=1&query={{ rawurlencode($shop['name'].', '.$shop['address'].', '.$shop['city']) }}" target="_blank" rel="noopener" class="link-arrow">Map</a>
+                        <a href="https://www.google.com/maps/search/?api=1&query={{ rawurlencode($shop['name'].', '.($shop['address'] ?? '').', '.$shop['city']) }}" target="_blank" rel="noopener" class="link-arrow">Map</a>
                     </div>
                 </li>
             @endforeach

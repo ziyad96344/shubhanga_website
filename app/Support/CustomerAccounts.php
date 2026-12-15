@@ -26,7 +26,7 @@ class CustomerAccounts
         $existing = User::where('email', $email)->first();
 
         if ($existing) {
-            return [$existing->isAdmin() ? null : $existing, false];
+            return [$existing->isStaff() ? null : $existing, false];
         }
 
         $user = User::create([

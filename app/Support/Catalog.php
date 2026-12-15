@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Book;
+use App\Models\Category;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 
@@ -35,13 +36,26 @@ class Catalog
     {
         try {
             if (Schema::hasTable('books') && Book::query()->exists()) {
-                return Book::active()->orderBy('sort_order')->orderBy('id')->get()->map(fn (Book $book) => $book->toCatalogArray());
+                $books = Book::active()->orderBy('sort_order')->orderBy('id')->get();
+                $parts = $books->pluck('bundle')->filter()->flatten()->unique();
+                $parts = $parts->isEmpty() ? collect() : Book::whereIn('id', $parts)->get(['id', 'stock', 'weight'])->keyBy('id');
+
+                return $books->map(function (Book $book) use ($parts) {
+                    $array = $book->toCatalogArray();
+                    if ($book->bundle) {
+                        $inside = $parts->only($book->bundle);
+                        $array['stock'] = $inside->count() < count($book->bundle) ? 0 : (int) $inside->min('stock');
+                        $array['weight'] = $array['weight'] ?: (int) $inside->sum('weight');
+                    }
+
+                    return $array;
+                });
             }
         } catch (\Throwable) {
             // no database yet: fall back to the config list
         }
 
-        return collect(config('catalog.books'))->map(fn (array $book) => $book + ['stock' => 100, 'custom_description' => null]);
+        return collect(config('catalog.books'))->map(fn (array $book) => $book + ['id' => null, 'stock' => 100, 'custom_description' => null, 'sold' => 0, 'weight' => 0, 'bundle_ids' => [], 'related_ids' => []]);
     }
 
     public static function find(string $slug): ?array
@@ -57,7 +71,8 @@ class Catalog
     {
         $haystack = mb_strtolower(implode(' ', [
             $book['name'], $book['listed_as'], $book['series'], $book['subject'], $book['class_label'], 'grade '.$book['class'],
-            implode(' ', $book['boards']), $book['section'], $book['type'],
+            implode(' ', $book['boards']), $book['section'], $book['type'], $book['isbn'] ?? '', $book['author'] ?? '',
+            $book['board_names'], $book['section_label'], $book['subject_label'], $book['type_label'],
         ]));
 
         foreach (preg_split('/\s+/', mb_strtolower($query)) as $word) {
@@ -92,7 +107,9 @@ class Catalog
 
     public static function classLabel(string $class): string
     {
-        return is_numeric($class) ? 'Grade '.$class : $class;
+        $label = Category::labelFor('class', $class);
+
+        return $label === $class && is_numeric($class) ? 'Grade '.$class : $label;
     }
 
     /** Every value each filter accepts. */
@@ -102,10 +119,32 @@ class Catalog
 
         return [
             'board' => config('catalog.boards'),
-            'section' => array_keys(config('catalog.sections')),
+            'section' => array_map('strval', array_keys(config('catalog.sections'))),
             'class' => collect(config('catalog.classes'))->filter(fn ($class) => $books->contains('class', $class))->values()->all(),
-            'subject' => $books->pluck('subject')->unique()->sort()->values()->all(),
+            'subject' => static::subjects($books),
         ];
+    }
+
+    /** Subjects that have books, in the admin's order; subjects without a row come last. */
+    private static function subjects(Collection $books): array
+    {
+        $order = array_flip(array_map('strval', array_keys(config('catalog.categories')['subject'] ?? [])));
+
+        return $books->pluck('subject')->unique()
+            ->reject(fn ($subject) => Category::isHidden('subject', $subject))
+            ->sort()
+            ->sortBy(fn ($subject) => $order[$subject] ?? PHP_INT_MAX)
+            ->values()->all();
+    }
+
+    /** What visitors see for a filter value ("10" is "Grade 10"). */
+    public static function label(string $filter, string $value): string
+    {
+        return match ($filter) {
+            'class' => static::classLabel($value),
+            'section' => static::sectionLabel($value),
+            default => Category::labelFor($filter, $value),
+        };
     }
 
     /**
@@ -135,7 +174,9 @@ class Catalog
 
     public static function sectionLabel(string $section): string
     {
-        return config("catalog.sections.$section.label", $section);
+        $label = Category::labelFor('section', $section);
+
+        return $label !== $section ? $label : (config('catalog.sections')[$section]['label'] ?? $section);
     }
 
     private static function enrich(array $book): array
@@ -148,10 +189,13 @@ class Catalog
 
         $book['class_label'] = static::classLabel($book['class']);
         $book['section_label'] = static::sectionLabel($book['section']);
+        $book['board_names'] = implode(', ', array_map(fn ($board) => Category::labelFor('board', $board), $book['boards']));
+        $book['subject_label'] = Category::labelFor('subject', $book['subject']);
+        $book['type_label'] = Category::labelFor('type', $book['type']);
         $book['board_label'] = match (true) {
-            $book['section'] === 'CBSE High School' => 'CBSE',
+            $book['section'] === 'CBSE High School' => Category::labelFor('board', 'CBSE'),
             count($book['boards']) >= 6 => 'All states',
-            default => implode(', ', $book['boards']),
+            default => $book['board_names'],
         };
         $book['board'] = $book['board_label'];
         $book['off'] = $book['mrp'] > $book['price'] ? (int) round((1 - $book['price'] / $book['mrp']) * 100) : 0;

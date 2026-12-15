@@ -2,7 +2,10 @@
 
 namespace App\Support;
 
+use App\Models\BookRedirect;
+use App\Models\Coupon;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 /**
  * Session cart. Stores only slug => quantity; names and prices always come
@@ -50,8 +53,8 @@ class Cart
         session([self::KEY => $cart]);
 
         $user = auth()->user();
-        if ($user && ! $user->isAdmin()) {
-            $user->forceFill(['cart' => $cart ?: null])->saveQuietly();
+        if ($user && ! $user->isStaff()) {
+            $user->forceFill(['cart' => $cart ?: null, 'cart_updated_at' => $cart ? now() : null])->saveQuietly();
         }
     }
 
@@ -61,7 +64,7 @@ class Cart
      */
     public static function mergeForUser(User $user): void
     {
-        if ($user->isAdmin()) {
+        if ($user->isStaff()) {
             return;
         }
 
@@ -78,14 +81,27 @@ class Cart
         return (int) config('site.shipping.free_from', 499);
     }
 
-    /** Shipping is free on prepaid orders from the threshold; cash on delivery always pays the fee. */
-    public static function shipping(int $subtotal, string $method = 'online'): int
+    /** Cash on delivery can be switched off in Admin > Settings, but only while online payment works: one way to pay always stays open. */
+    public static function codEnabled(): bool
     {
-        if ($subtotal === 0) {
-            return 0;
-        }
+        return (bool) config('site.cod_enabled', true) || ! Razorpay::enabled();
+    }
 
-        return $method !== 'cod' && $subtotal >= static::freeFrom() ? 0 : (int) config('site.shipping.fee', 49);
+    /** Books renamed while in the cart move to their new address. */
+    private static function followRenames(Collection $books): void
+    {
+        $cart = static::raw();
+        $changed = false;
+        foreach ($cart as $slug => $qty) {
+            if (! $books->has($slug) && $new = BookRedirect::currentSlug((string) $slug)) {
+                unset($cart[$slug]);
+                $cart[$new] = min(self::MAX_QTY, ($cart[$new] ?? 0) + $qty);
+                $changed = true;
+            }
+        }
+        if ($changed) {
+            static::put($cart);
+        }
     }
 
     /**
@@ -94,6 +110,7 @@ class Cart
     public static function summary(): array
     {
         $books = Catalog::books()->keyBy('slug');
+        static::followRenames($books);
         $items = [];
 
         foreach (static::raw() as $slug => $qty) {
@@ -110,6 +127,7 @@ class Cart
                 'url' => route('books.show', $slug),
                 'price' => $book['price'],
                 'qty' => $qty,
+                'weight' => (int) ($book['weight'] ?? 0) * $qty,
                 'line_total' => $book['price'] * $qty,
             ];
         }
@@ -118,16 +136,25 @@ class Cart
 
         // A coupon applied at checkout stays in the session and is
         // re-checked here, so an expired or used-up code drops off.
-        [$coupon] = \App\Models\Coupon::check(session('coupon'), $subtotal);
-        $discount = $coupon ? $coupon->discountFor($subtotal) : 0;
+        // Without one, the best automatic offer applies.
+        $user = auth()->user();
+        $who = $user ? ['email' => $user->email, 'phone' => $user->phone, 'user_id' => $user->id] : null;
+        [$coupon] = Coupon::check(session('coupon'), $subtotal, $items, $who);
+        if (! $coupon && ! session('no_offers')) {
+            $coupon = Coupon::bestAutomatic($subtotal, $items, $who);
+        }
+        $discount = $coupon ? $coupon->discountFor($coupon->eligible($subtotal, $items)) : 0;
+        $weight = array_sum(array_column($items, 'weight'));
 
         return [
             'items' => $items,
             'count' => array_sum(array_column($items, 'qty')),
             'subtotal' => $subtotal,
             'discount' => $discount,
-            'coupon' => $coupon ? ['code' => $coupon->code, 'label' => $coupon->label()] : null,
-            'shipping' => static::shipping($subtotal),
+            'coupon' => $coupon ? ['code' => $coupon->code, 'label' => $coupon->label(), 'automatic' => $coupon->automatic] : null,
+            'weight' => $weight,
+            'free_shipping' => (bool) $coupon?->free_shipping,
+            'shipping' => Shipping::quote($subtotal, 'online', $weight, free: (bool) $coupon?->free_shipping)['fee'],
             'free_from' => static::freeFrom(),
         ];
     }

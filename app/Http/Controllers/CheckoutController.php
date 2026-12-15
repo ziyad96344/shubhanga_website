@@ -5,13 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\Coupon;
 use App\Models\Order;
+use App\Models\User;
 use App\Support\Cart;
 use App\Support\CustomerAccounts;
 use App\Support\Orders;
+use App\Support\OutOfStock;
 use App\Support\Razorpay;
+use App\Support\Shipping;
+use App\Support\Stock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
@@ -34,8 +39,8 @@ class CheckoutController extends Controller
             'cart' => $cart,
             'states' => self::STATES,
             'onlineEnabled' => Razorpay::enabled(),
-            'codShipping' => Cart::shipping($cart['subtotal'], 'cod'),
-            'onlineShipping' => Cart::shipping($cart['subtotal'], 'online'),
+            'codEnabled' => Cart::codEnabled(),
+            'quotes' => $this->quotes($cart, $default?->state, $default?->pincode),
             'user' => $user,
             'addresses' => $addresses,
             // Form prefill: the account's default address, else the account itself.
@@ -47,17 +52,47 @@ class CheckoutController extends Controller
         ]);
     }
 
+    /** Delivery charge for the address typed so far, for both ways to pay. Checkout asks as the customer types. */
+    public function quote(Request $request)
+    {
+        $address = $this->quoteAddress($request);
+
+        return response()->json($this->quotes(Cart::summary(), ...$address));
+    }
+
+    private function quoteAddress(Request $request): array
+    {
+        $saved = $request->filled('address_id') && $request->user() ? $request->user()->addresses()->find($request->input('address_id')) : null;
+
+        return $saved ? [$saved->state, $saved->pincode] : [
+            in_array($request->input('state'), self::STATES, true) ? $request->input('state') : null,
+            preg_match('/^\d{6}$/', (string) $request->input('pincode')) ? $request->input('pincode') : null,
+        ];
+    }
+
+    private function quotes(array $cart, ?string $state, ?string $pincode): array
+    {
+        return collect(['online' => Razorpay::enabled(), 'cod' => Cart::codEnabled()])->filter()->map(function ($on, $method) use ($cart, $state, $pincode) {
+            $quote = Shipping::quote($cart['subtotal'], $method, $cart['weight'], $state, $pincode, $cart['free_shipping']);
+
+            return $quote + ['text' => $quote['message'] ?? ($quote['fee'] ? '₹'.number_format($quote['fee']).' delivery charge.' : 'Free delivery.')];
+        })->all();
+    }
+
     /** Applies a coupon code to this visit's cart (checked again when the order is placed). */
     public function applyCoupon(Request $request)
     {
         $code = strtoupper(trim((string) $request->input('coupon_code')));
-        [$coupon, $error] = Coupon::check($code, Cart::summary()['subtotal']);
+        $cart = Cart::summary();
+        $user = $request->user();
+        [$coupon, $error] = Coupon::check($code, $cart['subtotal'], $cart['items'], $user ? ['email' => $user->email, 'phone' => $user->phone, 'user_id' => $user->id] : null);
 
         if (! $coupon) {
             return back()->withInput()->withErrors(['coupon_code' => $error ?? 'Enter a coupon code.']);
         }
 
         session(['coupon' => $coupon->code]);
+        session()->forget('no_offers');
 
         return back()->withInput()->with('coupon_applied', $coupon->code.' applied: '.$coupon->label().'.');
     }
@@ -65,6 +100,7 @@ class CheckoutController extends Controller
     public function removeCoupon()
     {
         session()->forget('coupon');
+        session(['no_offers' => true]);
 
         return back()->withInput();
     }
@@ -76,8 +112,8 @@ class CheckoutController extends Controller
             return redirect()->route('cart.show');
         }
 
-        $methods = Razorpay::enabled() ? ['cod', 'online'] : ['cod'];
-        $user = $request->user()?->isAdmin() ? null : $request->user();
+        $methods = array_keys(array_filter(['cod' => Cart::codEnabled(), 'online' => Razorpay::enabled()]));
+        $user = $request->user()?->isStaff() ? null : $request->user();
 
         // A saved address fills the delivery fields.
         $savedAddress = null;
@@ -110,6 +146,28 @@ class CheckoutController extends Controller
             'in' => 'Choose one of the options.',
         ]);
 
+        if (User::where('email', $data['email'])->whereNotNull('blocked_at')->exists()) {
+            return back()->withInput()->with('payment_error', 'We cannot accept this order online. Please contact us.');
+        }
+
+        $online = $data['payment_method'] === 'online';
+        $quote = Shipping::quote($cart['subtotal'], $data['payment_method'], $cart['weight'], $data['state'], $data['pincode'], $cart['free_shipping']);
+        if (! $quote['ok']) {
+            $field = Shipping::quote($cart['subtotal'], 'online', $cart['weight'], $data['state'], $data['pincode'])['ok'] ? 'payment_method' : 'pincode';
+
+            return back()->withInput()->withErrors([$field => $quote['message']]);
+        }
+        $shipping = $quote['fee'];
+        $discount = $cart['discount'];
+        $couponCode = $cart['coupon']['code'] ?? null;
+        $total = max(0, $cart['subtotal'] - $discount) + $shipping;
+
+        // The page shows the total it knew; if the address or a price changed it since, the customer agrees to the new one first.
+        if ($request->filled('seen_total') && (int) $request->input('seen_total') !== $total) {
+            return back()->withInput()->with('payment_error', 'The total is now ₹'.number_format($total).', with ₹'.number_format($shipping).' delivery to this address. Place the order again to confirm.')
+                ->with('quoted', [$data['state'], $data['pincode']]);
+        }
+
         if ($user && ! $savedAddress && $request->boolean('save_address')) {
             $user->addresses()->create(collect($data)->only(self::ADDRESS_FIELDS)->all() + [
                 'label' => 'Home',
@@ -117,64 +175,72 @@ class CheckoutController extends Controller
             ]);
         }
 
-        $shipping = Cart::shipping($cart['subtotal'], $data['payment_method']);
-        $online = $data['payment_method'] === 'online';
-        $discount = $cart['discount'];
-        $couponCode = $cart['coupon']['code'] ?? null;
-
         $accountCreated = false;
-        $order = DB::transaction(function () use ($data, $cart, $shipping, $online, $request, $discount, $couponCode, &$user, &$accountCreated) {
-            // A guest's order joins the account with that email, or a new account made from these details.
-            if (! $user && ! $request->user()) {
-                [$user, $accountCreated] = CustomerAccounts::forCheckout($data);
-            }
-
-            $order = Order::create($data + [
-                'user_id' => $user?->id,
-                'number' => Order::newNumber(),
-                'subtotal' => $cart['subtotal'],
-                'shipping' => $shipping,
-                'discount' => $discount,
-                'coupon_code' => $couponCode,
-                'total' => max(0, $cart['subtotal'] - $discount) + $shipping,
-                'status' => $online ? 'awaiting_payment' : 'placed',
-                'ip' => $request->ip(),
-            ]);
-
-            if ($couponCode) {
-                // Re-checked under a lock so two orders at once cannot go past the use limit.
-                $coupon = Coupon::where('code', $couponCode)->lockForUpdate()->first();
-                if (! $coupon || ($coupon->max_uses && $coupon->used_count >= $coupon->max_uses)) {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['coupon_code' => 'This coupon has just been fully used. Remove it to continue.']);
+        try {
+            $order = DB::transaction(function () use ($data, $cart, $shipping, $total, $online, $request, $discount, $couponCode, &$user, &$accountCreated) {
+                // A guest's order joins the account with that email, or a new account made from these details.
+                if (! $user && ! $request->user()) {
+                    [$user, $accountCreated] = CustomerAccounts::forCheckout($data);
                 }
-                $coupon->increment('used_count');
-            }
 
-            foreach ($cart['items'] as $item) {
-                $order->items()->create([
-                    'slug' => $item['id'],
-                    'name' => $item['name'],
-                    'meta' => $item['meta'],
-                    'image' => $item['image'],
-                    'price' => $item['price'],
-                    'qty' => $item['qty'],
-                    'line_total' => $item['line_total'],
+                if ($couponCode) {
+                    // Re-checked under a lock so two orders at once cannot go past the use limit,
+                    // now with the email and phone of the person ordering.
+                    $coupon = Coupon::where('code', $couponCode)->lockForUpdate()->first();
+                    $problem = $coupon ? $coupon->problem($cart['subtotal'], $cart['items'], ['email' => $data['email'], 'phone' => $data['phone'], 'user_id' => $user?->id]) : 'This coupon is not valid any more.';
+                    if ($problem) {
+                        throw ValidationException::withMessages(['coupon_code' => $problem.' It has been removed: check the new total and place the order again.']);
+                    }
+                    $coupon->increment('used_count');
+                }
+
+                $order = Order::create($data + [
+                    'user_id' => $user?->id,
+                    'number' => Order::newNumber(),
+                    'subtotal' => $cart['subtotal'],
+                    'shipping' => $shipping,
+                    'discount' => $discount,
+                    'coupon_code' => $couponCode,
+                    'total' => $total,
+                    'status' => $online ? 'awaiting_payment' : 'placed',
+                    'ip' => $request->ip(),
                 ]);
 
-                // Stock goes down when the order is placed; cancelling puts it back.
-                $book = Book::where('slug', $item['id'])->lockForUpdate()->first();
-                if ($book) {
-                    $book->decrement('stock', min($item['qty'], $book->stock));
-                    $book->increment('sold_count', $item['qty']);
-                }
-            }
 
-            return $order;
-        });
+                foreach ($cart['items'] as $item) {
+                    // The last copies can sell between opening checkout and placing the order, so stock is read again under a lock.
+                    $book = Book::where('slug', $item['id'])->lockForUpdate()->first();
+                    // Stock goes down when the order is placed; cancelling puts it back.
+                    $bundle = $book ? Stock::take($book, $item['qty'], $order->number) : null;
+
+                    $order->items()->create([
+                        'slug' => $item['id'],
+                        'name' => $item['name'],
+                        'meta' => $item['meta'],
+                        'image' => $item['image'],
+                        'price' => $item['price'],
+                        'qty' => $item['qty'],
+                        'line_total' => $item['line_total'],
+                        'bundle' => $bundle,
+                    ]);
+                }
+
+                return $order;
+            });
+        } catch (OutOfStock $e) {
+            \App\Support\Catalog::flush();
+
+            return redirect()->route('cart.show')->with('error', $e->getMessage());
+        } catch (ValidationException $e) {
+            session()->forget('coupon');
+            session(['no_offers' => true]);
+
+            throw $e;
+        }
 
         $this->remember($order);
 
-        session()->forget('coupon');
+        session()->forget(['coupon', 'no_offers']);
 
         if ($accountCreated) {
             // Not signed in here: nothing proves this person owns the email. The emailed link to choose a password is that proof.
@@ -207,12 +273,12 @@ class CheckoutController extends Controller
         if (! $order->razorpay_order_id) {
             $id = Razorpay::createOrder($order);
             if (! $id) {
-                return back()->with('payment_error', 'Online payment is not available right now. Try again in a minute or pay cash on delivery.');
+                return back()->with('payment_error', 'Online payment is not available right now. Try again in a minute'.(Cart::codEnabled() ? ' or pay cash on delivery.' : '.'));
             }
             $order->update(['razorpay_order_id' => $id]);
         }
 
-        return view('checkout.pay', ['order' => $order->load('items'), 'key' => Razorpay::key()]);
+        return view('checkout.pay', ['order' => $order->load('items'), 'key' => Razorpay::key(), 'cod' => Shipping::forOrder($order, 'cod')]);
     }
 
     /** Razorpay posts back here; the signature proves the payment is genuine. */
@@ -271,7 +337,7 @@ class CheckoutController extends Controller
         $reason = Str::limit(strip_tags((string) $request->input('reason', 'The payment did not go through.')), 160);
 
         return redirect()->route('checkout.pay', $order->number)
-            ->with('payment_error', $reason.' You can try again, or pay cash on delivery instead.');
+            ->with('payment_error', $reason.' You can try again'.(Cart::codEnabled() ? ', or pay cash on delivery instead.' : '.'));
     }
 
     /** Gives up on online payment and turns the order into cash on delivery. */
@@ -281,8 +347,12 @@ class CheckoutController extends Controller
         if (! $order->canBePaid()) {
             return redirect()->to($this->orderUrl($order));
         }
+        $quote = Shipping::forOrder($order, 'cod');
+        if (! $quote['ok']) {
+            return redirect()->route('checkout.pay', $order->number)->with('payment_error', $quote['message']);
+        }
 
-        $shipping = Cart::shipping($order->subtotal, 'cod');
+        $shipping = $quote['fee'];
         $order->update([
             'payment_method' => 'cod',
             'payment_status' => 'pending',

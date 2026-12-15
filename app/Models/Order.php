@@ -16,6 +16,7 @@ class Order extends Model
         'tracking_number', 'admin_notes', 'shipped_at', 'delivered_at',
         'razorpay_order_id', 'razorpay_payment_id', 'ip',
         'paid_at', 'cancelled_at', 'cancel_reason', 'razorpay_refund_id', 'refunded_amount',
+        'courier', 'tracking_url', 'by_staff',
     ];
 
     protected function casts(): array
@@ -25,7 +26,37 @@ class Order extends Model
             'delivered_at' => 'datetime',
             'paid_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'by_staff' => 'boolean',
         ];
+    }
+
+    /** Status and payment changes write themselves into the order's history. */
+    protected static function booted(): void
+    {
+        static::created(fn (Order $order) => $order->log($order->by_staff ? 'Order entered by the store' : 'Order placed on the website'));
+        static::updated(function (Order $order) {
+            if ($order->wasChanged('status')) {
+                $order->log($order->statusLabel().($order->status === 'cancelled' && $order->cancel_reason ? ': '.$order->cancel_reason : ''));
+            }
+            if ($order->wasChanged('payment_status')) {
+                $order->log('Payment: '.$order->payment_status);
+            }
+        });
+    }
+
+    public function log(string $text): void
+    {
+        $this->events()->create(['text' => mb_substr($text, 0, 255), 'user_id' => auth()->user()?->isStaff() ? auth()->id() : null]);
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(OrderEvent::class)->orderBy('id');
+    }
+
+    public function returns(): HasMany
+    {
+        return $this->hasMany(OrderReturn::class)->latest('id');
     }
 
     public const STATUS_LABELS = [
@@ -53,6 +84,27 @@ class Order extends Model
         return in_array($this->status, ['awaiting_payment', 'placed'], true);
     }
 
+    /** Rupees that can still be given back. */
+    public function refundable(): int
+    {
+        return $this->isPaid() ? max(0, $this->total - (int) $this->refunded_amount) : 0;
+    }
+
+    /** The books can change until they are packed, unless Razorpay holds a payment for the old total. */
+    public function canChangeItems(): bool
+    {
+        return $this->status === 'placed' && $this->payment_method !== 'online';
+    }
+
+    /** A delivered order can be sent back for the days set in Settings, one request at a time. */
+    public function canBeReturned(): bool
+    {
+        return $this->status === 'delivered'
+            && (int) config('site.return_days') > 0
+            && $this->delivered_at?->copy()->addDays((int) config('site.return_days'))->endOfDay()->isFuture()
+            && ! $this->returns()->whereIn('status', ['requested', 'approved'])->exists();
+    }
+
     /** An online order whose payment never went through can be paid again. */
     public function canBePaid(): bool
     {
@@ -68,6 +120,7 @@ class Order extends Model
     {
         return match (true) {
             $this->payment_status === 'refunded' => 'Refunded',
+            $this->payment_method === 'manual' => $this->isPaid() ? 'Paid to the store' : 'To be paid to the store',
             $this->payment_method === 'cod' => $this->isPaid() ? 'Cash on delivery (paid)' : 'Cash on delivery',
             $this->isPaid() => 'Paid online',
             $this->payment_status === 'failed' => 'Online payment failed',

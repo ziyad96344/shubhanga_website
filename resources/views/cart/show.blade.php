@@ -7,6 +7,10 @@
         'title' => 'Your <em>cart</em>',
     ])
 
+    @if (session('error'))
+        <div class="wrap"><div class="form-alert" role="alert">{{ session('error') }}</div></div>
+    @endif
+
     <section class="wrap cart-page">
         @if (! $cart['items'])
             <div class="empty-state">

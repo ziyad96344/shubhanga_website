@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Book;
+use App\Models\BookRedirect;
+use App\Models\Category;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -167,7 +169,8 @@ class PriceListImport
             foreach (static::read($path) as $row) {
                 $data = static::map($row);
                 $book = static::existingSmartScores($data, $touched)
-                    ?? Book::where('slug', static::slugFor($data))->first();
+                    ?? Book::where('slug', static::slugFor($data))->first()
+                    ?? BookRedirect::where('old_slug', static::slugFor($data))->first()?->book; // renamed in the admin
 
                 $hasCover = $book && $book->image && ! $book->cover_pending && ! str_contains($book->image, 'placeholder');
                 $image = $hasCover ? $book->image : null;
@@ -190,7 +193,7 @@ class PriceListImport
                     $book->update($attributes);
                     $stats['updated']++;
                 } else {
-                    $book = Book::create($attributes + ['slug' => static::uniqueSlug(static::slugFor($data)), 'stock' => 100, 'rating' => 4.5]);
+                    $book = Book::create($attributes + ['slug' => static::uniqueSlug(static::slugFor($data)), 'stock' => 100]);
                     $stats['created']++;
                 }
 
@@ -203,6 +206,7 @@ class PriceListImport
             }
         });
 
+        Category::addMissingSubjects();
         Catalog::flush();
 
         return $stats;

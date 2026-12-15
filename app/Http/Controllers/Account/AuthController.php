@@ -48,7 +48,7 @@ class AuthController extends Controller
         $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
         $value = $field === 'phone' ? substr(preg_replace('/\D/', '', $login), -10) : strtolower($login);
 
-        if (! Auth::attempt([$field => $value, 'password' => $data['password']], $request->boolean('remember'))) {
+        if (! Auth::attempt([$field => $value, 'password' => $data['password'], 'blocked_at' => null], $request->boolean('remember'))) {
             return back()->withErrors(['login' => 'That email or mobile number and password do not match.'])->onlyInput('login');
         }
 
@@ -151,7 +151,7 @@ class AuthController extends Controller
         $user->forceFill(['last_login_at' => now()])->saveQuietly();
         Cart::mergeForUser($user);
 
-        $fallback = $user->isAdmin() ? route('admin.dashboard') : route('account.dashboard');
+        $fallback = $user->isStaff() ? route('admin.dashboard') : route('account.dashboard');
 
         return redirect()->intended($fallback)->with('status', $message ?? 'Welcome back, '.$user->firstName().'.');
     }

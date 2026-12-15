@@ -15,6 +15,7 @@
             : 'Placed on '.$order->created_at->format('j F Y').'.',
     ])
 
+    @includeWhen($justPlaced, 'partials.track-purchase')
     <section class="wrap order-page">
         <div class="order-main">
             @if ($order->status === 'cancelled')
@@ -35,6 +36,9 @@
                         </li>
                     @endforeach
                 </ol>
+                @if ($order->tracking_number && in_array($order->status, ['shipped', 'delivered'], true))
+                    <p class="tracking-line">{{ $order->courier ?: 'Courier' }} tracking number: <strong>{{ $order->tracking_number }}</strong>@if ($order->tracking_url) <a href="{{ $order->tracking_url }}" target="_blank" rel="noopener" class="font-semibold text-brand underline underline-offset-4">Track parcel</a>@endif</p>
+                @endif
             @endif
 
             <div class="order-box">
@@ -51,7 +55,7 @@
                 <dl class="summary-rows">
                     <div><dt>Subtotal</dt><dd>₹{{ number_format($order->subtotal) }}</dd></div>
                     @if ($order->discount)
-                        <div class="summary-discount"><dt>Coupon {{ $order->coupon_code }}</dt><dd>−₹{{ number_format($order->discount) }}</dd></div>
+                        <div class="summary-discount"><dt>{{ $order->coupon_code ? 'Coupon '.$order->coupon_code : 'Discount' }}</dt><dd>−₹{{ number_format($order->discount) }}</dd></div>
                     @endif
                     <div><dt>Shipping</dt><dd>{{ $order->shipping ? '₹'.$order->shipping : 'Free' }}</dd></div>
                     <div class="summary-total"><dt>Total</dt><dd>₹{{ number_format($order->total) }}</dd></div>

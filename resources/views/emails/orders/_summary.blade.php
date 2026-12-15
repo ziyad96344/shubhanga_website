@@ -6,7 +6,7 @@
 @endforeach
 | Subtotal | | ₹{{ number_format($order->subtotal) }} |
 @if ($order->discount)
-| Coupon {{ $order->coupon_code }} | | −₹{{ number_format($order->discount) }} |
+| {{ $order->coupon_code ? 'Coupon '.$order->coupon_code : 'Discount' }} | | −₹{{ number_format($order->discount) }} |
 @endif
 | Shipping | | {{ $order->shipping ? '₹'.number_format($order->shipping) : 'Free' }} |
 | **Total** | | **₹{{ number_format($order->total) }}** |

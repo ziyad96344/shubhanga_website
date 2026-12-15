@@ -1,11 +1,26 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Settings')
-@section('crumb', 'Store')
-@section('heading')Store <em>settings</em>@endsection
+@section('title', $pageTitle)
+@section('crumb', isset($groups['store']) ? 'Store' : 'Website')
+@section('heading'){{ $pageTitle }}@endsection
 
+@php
+    $hints = [
+        'cod_enabled' => 'Off: customers can only pay online.',
+        'announcement_on' => 'A thin line at the top of every page.',
+        'low_stock_email' => 'One email each morning with the books about to run out.',
+        'cart_reminder' => 'One email to signed-in customers, a day after they leave books in the cart.',
+        'maintenance' => 'Visitors see the message below. People signed in to the admin panel still see the website.',
+        'shipping_per_kg' => 'Needs the weight filled in on each book. 0 for a flat fee.',
+        'return_days' => '0 turns return requests off.',
+        'invoice_gstin' => 'Printed on every invoice when filled.',
+        'google_verify' => 'Only the code inside content="...".',
+        'bing_verify' => 'Only the code inside content="...".',
+        'ga_id' => 'G-... for Analytics, AW-... for Ads. Visits by staff are not counted.',
+    ];
+@endphp
 @section('content')
-    <form method="post" action="{{ route('admin.settings.update') }}" class="grid" style="max-width: 900px;" autocomplete="off">
+    <form method="post" action="{{ $saveTo }}" enctype="multipart/form-data" class="grid" style="max-width: 900px;" autocomplete="off">
         @csrf @method('put')
 
         @foreach ($groups as $group => $title)
@@ -25,12 +40,37 @@
                     <p class="muted">Copy the keys from the Razorpay dashboard (Account and settings, API keys). Test keys start with <code>rzp_test_</code>, live keys with <code>rzp_live_</code>. In Razorpay webhooks add <code>{{ route('webhooks.razorpay') }}</code> with the events payment.captured, payment.failed, order.paid and refund.processed, and paste the webhook secret here.</p>
                 @endif
 
+                @if ($group === 'store' && $codForced)
+                    <div class="flash flash--err" role="alert"><x-admin.icon name="alert" /> Cash on delivery is switched off, but customers still see it because Razorpay keys are not set. Without it they could not pay at all. It goes away as soon as online payment works.</div>
+                @elseif ($group === 'seo')
+                    <p class="muted">Google shows about 60 characters of a title and 155 of a description. SEO for a single book is on its edit page, and for a board, section, grade or subject under <a href="{{ route('admin.categories.index') }}" class="link">Categories</a>.</p>
+                @elseif ($group === 'home')
+                    <p class="muted">Put words between *stars* to show them in the highlight style. An empty field goes back to the standard text. The big banner at the top is under <a href="{{ route('admin.slides.index') }}" class="link">Home slider</a>.</p>
+                @elseif ($group === 'tracking')
+                    <p class="muted">Leave these empty to load no Google or Meta code at all. A confirmed order is reported as a purchase, without the customer's details. Mention these tools on your privacy page.</p>
+                @elseif ($group === 'sections')
+                    <p class="muted">Turn off any part of the home page you do not need.</p>
+                @endif
+
                 <div class="form-row">
                     @foreach ($settings[$group] ?? [] as $setting)
+                        @if ($setting->type === 'toggle')
+                            <div class="field">
+                                <input type="hidden" name="{{ $setting->key }}" value="0">
+                                <label class="switch" style="letter-spacing: 0; text-transform: none;">
+                                    <span>{{ $setting->label }}<small>{{ $hints[$setting->key] ?? '' }}</small></span>
+                                    <input type="checkbox" name="{{ $setting->key }}" value="1" @checked(old($setting->key, $setting->value) === '1')>
+                                </label>
+                            </div>
+                            @continue
+                        @endif
                         <div class="field" @if ($setting->type === 'textarea') style="grid-column: 1 / -1;" @endif>
                             <label for="s-{{ $setting->key }}">{{ $setting->label }}</label>
                             @if ($setting->type === 'textarea')
                                 <textarea id="s-{{ $setting->key }}" name="{{ $setting->key }}" class="textarea" style="min-height: 80px;">{{ old($setting->key, $setting->value) }}</textarea>
+                            @elseif ($setting->type === 'image')
+                                @if ($setting->value)<img src="{{ asset($setting->value) }}" alt="" style="max-width: 220px; max-height: 120px; object-fit: contain;">@endif
+                                <input id="s-{{ $setting->key }}" type="file" name="{{ $setting->key }}" accept="image/jpeg,image/png,image/webp">
                             @elseif ($setting->type === 'select')
                                 <select id="s-{{ $setting->key }}" name="{{ $setting->key }}" class="select">
                                     @foreach ($options[$setting->key] ?? [] as $value => $label)
@@ -48,6 +88,8 @@
                                        @if ($setting->key === 'mail_notify_to') placeholder="{{ config('site.contact.email') }}" @endif
                                        @if ($setting->key === 'razorpay_key') placeholder="rzp_test_..." @endif>
                             @endif
+                            @isset($hints[$setting->key])<small>{{ $hints[$setting->key] }}</small>@endisset
+                            @if ($setting->key === 'announcement')<small>Write {free_shipping} where the free shipping amount should appear.</small>@endif
                             @error($setting->key)<span class="field-error">{{ $message }}</span>@enderror
                         </div>
                     @endforeach
@@ -61,6 +103,7 @@
         </div>
     </form>
 
+    @isset($groups['mail'])
     <form method="post" action="{{ route('admin.settings.test-mail') }}" class="card card-pad form" style="max-width: 900px;">
         @csrf
         <div class="card-head" style="margin: -26px -26px 4px; padding-inline: 26px;"><h2>Send a test <em>email</em></h2></div>
@@ -71,4 +114,5 @@
         </div>
         @error('to')<span class="field-error">{{ $message }}</span>@enderror
     </form>
+    @endisset
 @endsection
