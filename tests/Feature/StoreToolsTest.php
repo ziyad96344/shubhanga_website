@@ -398,6 +398,30 @@ class StoreToolsTest extends TestCase
         Mail::assertSent(Notice::class, 3);
     }
 
+    public function test_owner_adds_header_and_footer_code(): void
+    {
+        $staff = User::factory()->create(['role' => 'staff', 'permissions' => ['settings', 'content']]);
+        $this->actingAs($staff)->get('/admin/code')->assertForbidden();
+        $this->put('/admin/code', ['code_head' => '<script>bad()</script>'])->assertForbidden();
+        $this->put('/admin/settings', ['code_head' => '<script>bad()</script>']);
+        $this->put('/admin/titles', ['code_head' => '<script>bad()</script>']);
+        $this->assertEmpty(Setting::where('key', 'code_head')->value('value'));
+
+        $this->actingAs($this->admin)->get('/admin/code')->assertOk();
+        $this->put('/admin/code', ['code_head' => '<script>headCode("{{ 1 }}")</script>', 'code_body' => '<noscript>bodyCode</noscript>', 'code_footer' => '<script>footCode()</script>'])->assertSessionHasNoErrors();
+        $this->refreshSite();
+        $this->get('/admin/code')->assertOk()->assertDontSee('<script>headCode', false)->assertSee('headCode');
+        auth()->logout();
+
+        $this->get('/')->assertOk()->assertSeeInOrder(['<script>headCode("{{ 1 }}")</script>', '</head>', '<body', '<noscript>bodyCode</noscript>', '<main', '<script>footCode()</script>', '</body>'], false);
+        $this->get('/forgot-password')->assertOk()->assertDontSee('headCode');
+
+        $this->actingAs($this->admin)->put('/admin/code', ['code_head' => '', 'code_body' => '', 'code_footer' => '']);
+        config(['site.code' => ['head' => null, 'body' => null, 'footer' => null]]);
+        $this->refreshSite();
+        $this->get('/')->assertDontSee('headCode');
+    }
+
     public function test_block_maintenance_and_tracking(): void
     {
         $customer = User::factory()->create(['role' => 'customer', 'email' => 'asha@example.com', 'password' => 'pass-word-1']);

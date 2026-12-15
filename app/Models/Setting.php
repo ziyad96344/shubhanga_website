@@ -15,7 +15,7 @@ class Setting extends Model
      * Settings the admin can edit, and the config value each one overrides.
      * The config files keep the defaults; the database wins when filled.
      *
-     * Types: text, textarea, number, email, url, toggle, image, select (choices in OPTIONS)
+     * Types: text, textarea, code (printed on the website as it is), number, email, url, toggle, image, select (choices in OPTIONS)
      * and secret (stored encrypted, never shown again once saved).
      */
     public const DEFINITIONS = [
@@ -43,6 +43,12 @@ class Setting extends Model
             'pixel_id' => ['Meta Pixel ID', 'text', 'site.tracking.pixel'],
             'google_verify' => ['Google Search Console code', 'text', 'site.tracking.google_verify'],
             'bing_verify' => ['Bing Webmaster code', 'text', 'site.tracking.bing_verify'],
+        ],
+        // Runs on the website exactly as typed, so only the owner may change it.
+        'code' => [
+            'code_head' => ['Header code (inside <head>)', 'code', 'site.code.head'],
+            'code_body' => ['Code right after <body> opens', 'code', 'site.code.body'],
+            'code_footer' => ['Footer code (before </body>)', 'code', 'site.code.footer'],
         ],
         'brand' => [
             'brand_logo' => ['Full logo', 'image', 'site.logo'],
@@ -134,7 +140,7 @@ class Setting extends Model
     ];
 
     /** Groups whose rows start empty: their defaults stay in .env and only a filled value overrides them. */
-    private const START_EMPTY = ['mail', 'payments', 'tracking'];
+    private const START_EMPTY = ['mail', 'payments', 'tracking', 'code'];
 
     /**
      * Creates any missing setting row, filled with its current config value,

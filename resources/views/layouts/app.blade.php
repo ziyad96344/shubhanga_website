@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 @php
+    // Typed by the owner in the admin and printed as it is. Kept off the password pages, whose address holds a reset key.
+    $code = request()->routeIs('password.*') ? [] : config('site.code');
     $announcement = config('site.announcement_on') ? \App\Support\Text::amounts(config('site.announcement')) : '';
 @endphp
 <html lang="en-IN" @if ($announcement) style="--header-h: 116px" @endif>
@@ -85,8 +87,10 @@
     @vite(['resources/css/app.css', 'resources/css/account.css', 'resources/js/app.js'])
     @include('partials.tracking')
     @stack('head')
+    {!! $code['head'] ?? '' !!}
 </head>
 <body class="@yield('body_class')">
+    {!! $code['body'] ?? '' !!}
     <a href="#main" class="skip-link">Skip to content</a>
 
     <div class="preloader" aria-hidden="true" data-preloader>
@@ -108,5 +112,6 @@
     @include('partials.cart-drawer')
 
     <div class="toast" role="status" aria-live="polite" data-toast></div>
+    {!! $code['footer'] ?? '' !!}
 </body>
 </html>

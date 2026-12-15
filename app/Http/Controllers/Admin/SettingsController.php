@@ -31,17 +31,25 @@ class SettingsController extends Controller
         'about' => 'About page',
     ];
 
+    /** Shown on its own page, for the owner only. */
+    public const CODE_GROUPS = ['code' => 'Code on every page'];
+
     public function index()
     {
-        return $this->page(self::GROUPS, 'Settings');
+        return $this->page(self::GROUPS, 'Settings', 'admin.settings.update');
     }
 
     public function titles()
     {
-        return $this->page(self::TITLE_GROUPS, 'Titles and SEO');
+        return $this->page(self::TITLE_GROUPS, 'Titles and SEO', 'admin.titles.update');
     }
 
-    private function page(array $groups, string $title)
+    public function code()
+    {
+        return $this->page(self::CODE_GROUPS, 'Header and footer code', 'admin.code.update');
+    }
+
+    private function page(array $groups, string $title, string $saveTo)
     {
         Setting::ensureRows();
         // In the order they are written in the model, so fields added later sit beside the ones they belong to.
@@ -49,7 +57,7 @@ class SettingsController extends Controller
 
         return view('admin.settings', [
             'pageTitle' => $title,
-            'saveTo' => isset($groups['store']) ? route('admin.settings.update') : route('admin.titles.update'),
+            'saveTo' => route($saveTo),
             'settings' => Setting::all()->sortBy(fn ($row) => $position[$row->key] ?? PHP_INT_MAX)->groupBy('group'),
             'groups' => $groups,
             'codForced' => ! config('site.cod_enabled') && ! Razorpay::enabled(),
@@ -71,6 +79,11 @@ class SettingsController extends Controller
         return $this->save($request, self::TITLE_GROUPS);
     }
 
+    public function updateCode(Request $request)
+    {
+        return $this->save($request, self::CODE_GROUPS);
+    }
+
     private function save(Request $request, array $groups)
     {
         $definitions = array_intersect_key(Setting::DEFINITIONS, $groups);
@@ -82,6 +95,7 @@ class SettingsController extends Controller
                     'toggle' => ['nullable', 'boolean'],
                     'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
                     'textarea' => ['nullable', 'string', 'max:3000'],
+                    'code' => ['nullable', 'string', 'max:15000'],
                     'number' => ['nullable', 'integer', 'min:0', 'max:100000'],
                     'email' => ['nullable', 'email', 'max:160'],
                     'url' => ['nullable', 'url', 'max:255'],

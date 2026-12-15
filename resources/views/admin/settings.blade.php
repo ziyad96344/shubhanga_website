@@ -1,7 +1,7 @@
 @extends('admin.layouts.app')
 
 @section('title', $pageTitle)
-@section('crumb', isset($groups['store']) ? 'Store' : 'Website')
+@section('crumb', isset($groups['store']) || isset($groups['code']) ? 'Store' : 'Website')
 @section('heading'){{ $pageTitle }}@endsection
 
 @php
@@ -16,6 +16,9 @@
         'invoice_gstin' => 'Printed on every invoice when filled.',
         'google_verify' => 'Only the code inside content="...".',
         'bing_verify' => 'Only the code inside content="...".',
+        'code_head' => 'Google Tag Manager, verification tags, chat widgets and most other tools go here.',
+        'code_body' => 'For tools that ask for it, such as the <noscript> part of Google Tag Manager.',
+        'code_footer' => 'For scripts that should load last.',
         'ga_id' => 'G-... for Analytics, AW-... for Ads. Visits by staff are not counted.',
     ];
 @endphp
@@ -48,6 +51,10 @@
                     <p class="muted">Put words between *stars* to show them in the highlight style. An empty field goes back to the standard text. The big banner at the top is under <a href="{{ route('admin.slides.index') }}" class="link">Home slider</a>.</p>
                 @elseif ($group === 'tracking')
                     <p class="muted">Leave these empty to load no Google or Meta code at all. A confirmed order is reported as a purchase, without the customer's details. Mention these tools on your privacy page.</p>
+                @elseif ($group === 'code')
+                    <p class="muted">Paste the code exactly as the tool gives it, with its &lt;script&gt; or &lt;meta&gt; tags. It runs on every page of the website except the password reset pages, and never in this admin panel, so you can always come back here and remove it.</p>
+                    <div class="flash flash--err" role="alert"><x-admin.icon name="alert" /> Only paste code from a company you trust. It can see what customers type on the website, checkout included.</div>
+                    <p class="muted">For Google Analytics, Meta Pixel and Search Console you only need the ID, under <a href="{{ route('admin.settings') }}#settings-tracking" class="link">Store settings</a>. Do not add the same tool in both places, or every visit counts twice.</p>
                 @elseif ($group === 'sections')
                     <p class="muted">Turn off any part of the home page you do not need.</p>
                 @endif
@@ -64,10 +71,12 @@
                             </div>
                             @continue
                         @endif
-                        <div class="field" @if ($setting->type === 'textarea') style="grid-column: 1 / -1;" @endif>
+                        <div class="field" @if (in_array($setting->type, ['textarea', 'code'], true)) style="grid-column: 1 / -1;" @endif>
                             <label for="s-{{ $setting->key }}">{{ $setting->label }}</label>
                             @if ($setting->type === 'textarea')
                                 <textarea id="s-{{ $setting->key }}" name="{{ $setting->key }}" class="textarea" style="min-height: 80px;">{{ old($setting->key, $setting->value) }}</textarea>
+                            @elseif ($setting->type === 'code')
+                                <textarea id="s-{{ $setting->key }}" name="{{ $setting->key }}" class="textarea" rows="8" maxlength="15000" spellcheck="false" autocapitalize="off" style="font-family: ui-monospace, Consolas, monospace; font-size: .84rem;">{{ old($setting->key, $setting->value) }}</textarea>
                             @elseif ($setting->type === 'image')
                                 @if ($setting->value)<img src="{{ asset($setting->value) }}" alt="" style="max-width: 220px; max-height: 120px; object-fit: contain;">@endif
                                 <input id="s-{{ $setting->key }}" type="file" name="{{ $setting->key }}" accept="image/jpeg,image/png,image/webp">
@@ -99,7 +108,7 @@
 
         <div class="form-actions">
             <button type="submit" class="btn"><x-admin.icon name="check" size="15" /> Save settings</button>
-            <span class="muted">Changes show on the website straight away. Passwords and secrets are stored encrypted.</span>
+            <span class="muted">Changes show on the website straight away.@isset($groups['mail']) Passwords and secrets are stored encrypted.@endisset</span>
         </div>
     </form>
 

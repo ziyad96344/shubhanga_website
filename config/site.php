@@ -54,6 +54,9 @@ return [
 
     'tracking' => ['ga' => null, 'pixel' => null, 'google_verify' => null, 'bing_verify' => null],
 
+    // Custom code from Admin > Header and footer code.
+    'code' => ['head' => null, 'body' => null, 'footer' => null],
+
     // Where enquiry and new-order alerts go. Empty: the general contact email. Editable in Admin > Settings.
     'notify_email' => env('NOTIFY_EMAIL'),
 

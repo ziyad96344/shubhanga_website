@@ -206,6 +206,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         });
 
         Route::middleware('admin:owner')->group(function () {
+            Route::get('code', [Admin\SettingsController::class, 'code'])->name('code');
+            Route::put('code', [Admin\SettingsController::class, 'updateCode'])->name('code.update');
             Route::get('activity', [Admin\StaffController::class, 'activity'])->name('activity');
             Route::resource('staff', Admin\StaffController::class)->except(['show'])->parameters(['staff' => 'member']);
         });
