@@ -11,18 +11,6 @@
 </head>
 <body>
 <div class="login-page">
-    <div class="login-art">
-        <div class="a-brand">
-            <img src="{{ asset('images/brand/shubhanga-icon.png') }}" alt="">
-            <span><strong>{{ config('site.name') }}</strong><span>Admin panel</span></span>
-        </div>
-        <div>
-            <h1>Run the store <em>from one place</em></h1>
-            <p>Orders, books, stock, coupons and every enquiry from the website, in the same red and white as the store.</p>
-        </div>
-        <p style="font-size: .8rem; opacity: .6;">{{ config('site.full_name') }}</p>
-    </div>
-
     <div class="login-panel">
         <form method="post" action="{{ route('admin.login.post') }}" class="login-card form">
             @csrf

@@ -11,12 +11,6 @@
 </head>
 <body>
 <div class="login-page">
-    <div class="login-art">
-        <div class="a-brand">
-            <img src="{{ asset('images/brand/shubhanga-icon.png') }}" alt="">
-            <span><strong>{{ config('site.name') }}</strong><span>Admin panel</span></span>
-        </div>
-    </div>
     <div class="login-panel">
         <div class="login-card form">
             <form method="post" action="{{ route('admin.two-factor.check') }}" class="form">

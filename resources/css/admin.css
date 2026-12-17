@@ -270,13 +270,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- Login ---------- */
 .login-page { min-height: 100vh; display: grid; background: var(--brand-darker) url('/images/site/journey-bg.webp') center / cover no-repeat; }
-@media (min-width: 900px) { .login-page { grid-template-columns: 1.1fr 1fr; } }
-.login-art { display: none; padding: 56px; color: #fff; align-content: space-between; }
-@media (min-width: 900px) { .login-art { display: grid; } }
-.login-art h1 { font-family: var(--display); font-size: clamp(2.6rem, 4vw, 4rem); line-height: 1; max-width: 12ch; text-transform: uppercase; }
-.login-art h1 em { display: block; font-style: italic; text-transform: none; color: var(--brand-soft); }
-.login-art p { margin-top: 18px; max-width: 38ch; color: rgba(255, 255, 255, .75); }
-.login-art .a-brand { padding: 0; border: 0; }
 .login-panel { display: grid; place-items: center; padding: 24px; }
 .login-card { width: min(420px, 100%); padding: clamp(28px, 4vw, 44px); background: #fff8fa url('/images/site/stage-card.webp') center / cover no-repeat; border-radius: 26px; box-shadow: 0 40px 80px -40px rgba(0, 0, 0, .7); }
 .login-card h2 { font-family: var(--display); font-size: 2.2rem; line-height: 1; }
