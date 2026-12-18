@@ -19,7 +19,7 @@
         'code_head' => 'Google Tag Manager, verification tags, chat widgets and most other tools go here.',
         'code_body' => 'For tools that ask for it, such as the <noscript> part of Google Tag Manager.',
         'code_footer' => 'For scripts that should load last.',
-        'cbse_coupon' => 'A code from Coupons. Its discount shows in the CBSE page banner and as a suggestion at checkout. Empty, or a coupon that is off or expired, hides the offer.',
+        'cbse_coupon' => 'A code from Coupons. Its discount shows in the CBSE page banner and as a suggestion at checkout, and the code works only on the CBSE page, not on the main website. Empty, or a coupon that is off or expired, hides the offer.',
         'ga_id' => 'G-... for Analytics, AW-... for Ads. Visits by staff are not counted.',
     ];
 @endphp
@@ -100,6 +100,12 @@
                             @endif
                             @isset($hints[$setting->key])<small>{{ $hints[$setting->key] }}</small>@endisset
                             @if ($setting->key === 'announcement')<small>Write {free_shipping} where the free shipping amount should appear.</small>@endif
+                            @if ($setting->key === 'cbse_coupon')
+                                @php([$cbseCoupon, $cbseProblem] = \App\Http\Controllers\CbseController::offerCoupon())
+                                <span class="badge {{ $cbseProblem ? 'badge--warn' : 'badge--ok' }}" style="justify-self: start; margin-top: 6px; white-space: normal;">
+                                    {{ $cbseProblem ?: 'Showing now: '.$cbseCoupon->code.', '.$cbseCoupon->label().'. Works only on the CBSE page.' }}
+                                </span>
+                            @endif
                             @error($setting->key)<span class="field-error">{{ $message }}</span>@enderror
                         </div>
                     @endforeach

@@ -76,11 +76,8 @@ class CbseController extends Controller
      */
     private function offer(): ?array
     {
-        $coupon = Coupon::where('code', strtoupper(trim((string) config('site.cbse.coupon'))))->where('is_active', true)->first();
-        if (! $coupon || $coupon->value <= 0
-            || ($coupon->starts_at && $coupon->starts_at->isFuture())
-            || ($coupon->expires_at && $coupon->expires_at->copy()->endOfDay()->isPast())
-            || ($coupon->max_uses && $coupon->used_count >= $coupon->max_uses)) {
+        [$coupon, $problem] = self::offerCoupon();
+        if ($problem) {
             return null;
         }
 
@@ -91,6 +88,31 @@ class CbseController extends Controller
             'min' => (int) $coupon->min_cart_value,
             'ends' => $coupon->expires_at?->format('j F'),
         ];
+    }
+
+    /**
+     * The coupon named in Admin > Settings and, when the page cannot show
+     * it, why not. Admin > Settings prints the reason beside the field.
+     *
+     * @return array{0: ?Coupon, 1: ?string}
+     */
+    public static function offerCoupon(): array
+    {
+        $code = strtoupper(trim((string) config('site.cbse.coupon')));
+        if ($code === '') {
+            return [null, 'No coupon chosen: the page shows no offer.'];
+        }
+        $coupon = Coupon::where('code', $code)->first();
+
+        return [$coupon, match (true) {
+            ! $coupon => 'There is no coupon '.$code.' under Coupons. Create it there with this exact code.',
+            ! $coupon->is_active => $code.' is switched off under Coupons.',
+            $coupon->value <= 0 => $code.' takes nothing off. Give it a percentage or amount.',
+            $coupon->starts_at && $coupon->starts_at->isFuture() => $code.' starts on '.$coupon->starts_at->format('j F').'.',
+            $coupon->expires_at && $coupon->expires_at->copy()->endOfDay()->isPast() => $code.' has expired.',
+            $coupon->max_uses && $coupon->used_count >= $coupon->max_uses => $code.' has been fully used.',
+            default => null,
+        }];
     }
 
     /**

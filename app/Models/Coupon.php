@@ -66,6 +66,8 @@ class Coupon extends Model
     public function problem(int $subtotal, array $items = [], ?array $who = null): ?string
     {
         return match (true) {
+            // The CBSE page's own offer (Admin > Settings) is not accepted anywhere else on the website.
+            $this->onlyOnCbsePage() && ! request()->routeIs('cbse.*') => 'This coupon code is not valid.',
             $this->starts_at && $this->starts_at->isFuture() => 'This coupon starts on '.$this->starts_at->format('j F').'.',
             // "Expires on" is a date: the coupon works until the end of that day.
             $this->expires_at && $this->expires_at->copy()->endOfDay()->isPast() => 'This coupon has expired.',
@@ -76,6 +78,14 @@ class Coupon extends Model
             $who && $this->per_customer && $this->ordersBy($who)->where('coupon_code', $this->code)->count() >= $this->per_customer => 'You have already used this coupon.',
             default => null,
         };
+    }
+
+    /** The coupon picked for the CBSE landing page in Admin > Settings. */
+    public function onlyOnCbsePage(): bool
+    {
+        $code = strtoupper(trim((string) config('site.cbse.coupon')));
+
+        return $code !== '' && $this->code === $code;
     }
 
     private function ordersBy(array $who): Builder
