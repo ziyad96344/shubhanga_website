@@ -103,8 +103,8 @@
             </div>
 
             <div class="relative -mx-4 self-end lg:mx-0 lg:-mr-[6vw]" data-hero-art>
-                <img src="{{ asset('images/cbse/hero-books.webp') }}?v=2" alt="A stack of CBSE school books with a pencil and a ruler" width="730" height="900" fetchpriority="high"
-                     class="mx-auto w-full max-w-[560px] [mask-image:linear-gradient(90deg,transparent,#000_16%),linear-gradient(180deg,transparent,#000_12%)] [mask-composite:intersect] lg:max-w-none">
+                <img src="{{ asset('images/cbse/hero-books.webp') }}?v=3" alt="A stack of CBSE school books with a pencil and a ruler" width="730" height="900" fetchpriority="high"
+                     class="mx-auto w-full max-w-[560px] [mask-image:linear-gradient(90deg,transparent,#000_16%,#000_82%,transparent),linear-gradient(180deg,transparent,#000_12%,#000_88%,transparent)] [mask-composite:intersect] lg:max-w-none">
             </div>
         </div>
     </section>
