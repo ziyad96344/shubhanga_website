@@ -32,7 +32,7 @@
                     </div>
                 @endif
 
-                <form method="post" action="{{ route('forms.store', $key) }}" class="form-grid" @if ($hasFile) enctype="multipart/form-data" @endif novalidate>
+                <form method="post" action="{{ route('forms.store', $key) }}" class="form-grid" data-validate @if ($hasFile) enctype="multipart/form-data" @endif novalidate>
                     @csrf
                     {{-- honeypot: hidden from people, tempting to bots --}}
                     <div class="hp" aria-hidden="true">
@@ -45,7 +45,7 @@
                             $id = 'f-'.$name;
                             $error = $errors->first($name);
                         @endphp
-                        <div class="field {{ ! empty($field['wide']) || $field['type'] === 'textarea' ? 'field--wide' : '' }} {{ $error ? 'has-error' : '' }}">
+                        <div class="field {{ ! empty($field['wide']) || $field['type'] === 'textarea' ? 'field--wide' : '' }} {{ $error ? 'has-error' : '' }}" @if ($check = \App\Http\Controllers\EnquiryController::kindOf($name, $field)) data-check="{{ $check }}" @endif>
                             <label for="{{ $id }}">{{ $field['label'] }}@if ($required)<span aria-hidden="true"> *</span>@endif</label>
 
                             @if ($field['type'] === 'select')

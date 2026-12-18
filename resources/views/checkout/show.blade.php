@@ -13,7 +13,7 @@
         'title' => '<em>Checkout</em>',
     ])
 
-    <form method="post" action="{{ route('checkout.store') }}" class="wrap checkout" novalidate data-checkout
+    <form method="post" action="{{ route('checkout.store') }}" class="wrap checkout" novalidate data-validate data-checkout
           data-quotes='@json($quotes)' data-quote-url="{{ route('checkout.quote') }}">
         @csrf
         <input type="hidden" name="seen_total" value="{{ $cart['subtotal'] - ($cart['discount'] ?? 0) + $shipping }}">
@@ -35,7 +35,7 @@
                 <legend><span>1</span> Contact</legend>
                 <div class="form-grid">
                     @foreach ([['name', 'Full name', 'text', 'autocomplete="name"'], ['phone', 'Mobile number', 'tel', 'autocomplete="tel-national" inputmode="numeric" maxlength="10"'], ['email', 'Email', 'email', 'autocomplete="email"']] as [$name, $label, $type, $attrs])
-                        <div class="field {{ $name === 'email' ? 'field--wide' : '' }} {{ $errors->has($name) ? 'has-error' : '' }}">
+                        <div class="field {{ $name === 'email' ? 'field--wide' : '' }} {{ $errors->has($name) ? 'has-error' : '' }}" data-check="{{ $name }}">
                             <label for="c-{{ $name }}">{{ $label }}<span aria-hidden="true"> *</span></label>
                             <input id="c-{{ $name }}" type="{{ $type }}" name="{{ $name }}" value="{{ old($name, $prefill[$name] ?? '') }}" class="field-input" required {!! $attrs !!} @error($name) aria-invalid="true" aria-describedby="c-{{ $name }}-error" @enderror>
                             @error($name)<span class="field-error" id="c-{{ $name }}-error">{{ $message }}</span>@enderror
@@ -66,18 +66,18 @@
                 @endif
                 <div class="form-grid" data-new-address @if ($addresses->isNotEmpty() && $addressChoice !== 'new') hidden @endif>
                     @foreach ([['address_line1', 'House, street, area', true, 'autocomplete="address-line1"'], ['address_line2', 'Landmark (optional)', false, 'autocomplete="address-line2"']] as [$name, $label, $req, $attrs])
-                        <div class="field field--wide {{ $errors->has($name) ? 'has-error' : '' }}">
+                        <div class="field field--wide {{ $errors->has($name) ? 'has-error' : '' }}" @if ($req) data-check="address" @endif>
                             <label for="c-{{ $name }}">{{ $label }}@if ($req)<span aria-hidden="true"> *</span>@endif</label>
                             <input id="c-{{ $name }}" type="text" name="{{ $name }}" value="{{ old($name) }}" class="field-input" @if ($req) required @endif {!! $attrs !!}>
                             @error($name)<span class="field-error">{{ $message }}</span>@enderror
                         </div>
                     @endforeach
-                    <div class="field {{ $errors->has('city') ? 'has-error' : '' }}">
+                    <div class="field {{ $errors->has('city') ? 'has-error' : '' }}" data-check="city">
                         <label for="c-city">City<span aria-hidden="true"> *</span></label>
                         <input id="c-city" type="text" name="city" value="{{ old('city') }}" class="field-input" required autocomplete="address-level2">
                         @error('city')<span class="field-error">{{ $message }}</span>@enderror
                     </div>
-                    <div class="field {{ $errors->has('pincode') ? 'has-error' : '' }}">
+                    <div class="field {{ $errors->has('pincode') ? 'has-error' : '' }}" data-check="pincode">
                         <label for="c-pincode">PIN code<span aria-hidden="true"> *</span></label>
                         <input id="c-pincode" type="text" name="pincode" value="{{ old('pincode') }}" class="field-input" required inputmode="numeric" maxlength="6" autocomplete="postal-code">
                         @error('pincode')<span class="field-error">{{ $message }}</span>@enderror

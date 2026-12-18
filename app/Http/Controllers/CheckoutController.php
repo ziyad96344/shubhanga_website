@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\User;
 use App\Support\Cart;
 use App\Support\CustomerAccounts;
+use App\Support\FieldRules;
 use App\Support\Orders;
 use App\Support\OutOfStock;
 use App\Support\Razorpay;
@@ -127,18 +128,27 @@ class CheckoutController extends Controller
         // One spelling of each email, so orders, accounts and emails all match.
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
 
+        // Typed details are tidied and checked strictly. A saved address was
+        // checked when it was saved, so only its basic shape is checked here.
+        $kinds = ['name' => 'name', 'email' => 'email', 'phone' => 'phone', 'address_line1' => 'address', 'city' => 'city', 'pincode' => 'pincode'];
+        if ($savedAddress) {
+            $kinds = array_intersect_key($kinds, ['email' => 1, 'phone' => 1, 'pincode' => 1]);
+        }
+        FieldRules::tidy($request, $kinds);
+        $strict = fn (string $field) => isset($kinds[$field]) ? FieldRules::for($kinds[$field]) : [];
+
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:160'],
-            'phone' => ['required', 'regex:/^[6-9]\d{9}$/'],
-            'address_line1' => ['required', 'string', 'max:200'],
+            'name' => ['required', 'string', 'max:120', ...$strict('name')],
+            'email' => ['required', 'email', 'max:160', ...$strict('email')],
+            'phone' => ['required', 'regex:/^[6-9]\d{9}$/', ...$strict('phone')],
+            'address_line1' => ['required', 'string', 'max:200', ...$strict('address_line1')],
             'address_line2' => ['nullable', 'string', 'max:200'],
-            'city' => ['required', 'string', 'max:80'],
+            'city' => ['required', 'string', 'max:80', ...$strict('city')],
             'state' => ['required', 'in:'.implode(',', self::STATES)],
-            'pincode' => ['required', 'digits:6'],
+            'pincode' => ['required', 'digits:6', ...$strict('pincode')],
             'notes' => ['nullable', 'string', 'max:500'],
             'payment_method' => ['required', 'in:'.implode(',', $methods)],
-        ], [
+        ], FieldRules::messages(array_replace($kinds, ['address_line1' => 'address'])) + [
             'required' => 'Please fill in this field.',
             'email' => 'Enter a valid email address.',
             'phone.regex' => 'Enter a 10-digit Indian mobile number.',

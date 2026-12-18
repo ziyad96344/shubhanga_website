@@ -8,6 +8,7 @@ import { runPreloader } from './modules/preloader';
 import { initCatalogue } from './modules/catalogue';
 import { initShopFinder } from './modules/shops';
 import { initCheckout } from './modules/checkout';
+import { initValidation } from './modules/validate';
 import { initSearch } from './modules/search';
 import { initAccount } from './modules/account';
 import { initProduct } from './modules/product';
@@ -22,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initTabs();
     initCatalogue(lenis);
     initShopFinder();
+    initValidation();
     initCheckout();
     initSearch();
     initAccount();

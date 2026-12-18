@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Enquiry;
+use App\Support\FieldRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -30,16 +31,19 @@ class EnquiryController extends Controller
             return redirect()->route('forms.show', $form)->with('sent', true);
         }
 
-        $rules = collect($definition['fields'])->map(function (array $field) {
+        $kinds = collect($definition['fields'])->map(fn (array $field, string $name) => self::kindOf($name, $field))->filter()->all();
+        FieldRules::tidy($request, $kinds);
+
+        $rules = collect($definition['fields'])->map(function (array $field, string $name) use ($kinds) {
             $rules = explode('|', $field['rules']);
             if ($field['type'] === 'select' && ! empty($field['options'])) {
                 $rules[] = Rule::in($field['options']);
             }
 
-            return $rules;
+            return array_merge($rules, FieldRules::for($kinds[$name] ?? ''));
         })->all();
 
-        $data = $request->validate($rules, [
+        $data = $request->validate($rules, FieldRules::messages($kinds) + [
             'required' => 'Please fill in this field.',
             'email' => 'Enter a valid email address.',
             'min.string' => 'Enter at least :min characters.',
@@ -87,6 +91,25 @@ class EnquiryController extends Controller
         return $request->expectsJson()
             ? response()->json(['message' => 'Thanks, you are subscribed.'])
             : back()->with('subscribed', true);
+    }
+
+    /**
+     * Which shared rule set a form field follows, read from its name and
+     * type. The form page prints it as data-check for the browser checks.
+     */
+    public static function kindOf(string $name, array $field): ?string
+    {
+        return match (true) {
+            $field['type'] === 'tel' => 'phone',
+            $field['type'] === 'email' => 'email',
+            in_array($field['type'], ['select', 'file', 'number'], true) => null,
+            $name === 'name' => 'name',
+            $name === 'city' => 'city',
+            $name === 'gst' => 'gst',
+            $name === 'address' => 'address',
+            $field['type'] === 'textarea' => 'message',
+            default => 'text',
+        };
     }
 
     private function definition(string $form): array
