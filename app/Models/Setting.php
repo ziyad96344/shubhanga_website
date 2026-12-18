@@ -38,6 +38,9 @@ class Setting extends Model
             'maintenance' => ['Maintenance mode', 'toggle', 'site.maintenance'],
             'maintenance_text' => ['Message during maintenance', 'text', 'site.maintenance_text'],
         ],
+        'cbse' => [
+            'cbse_coupon' => ['Coupon shown on the CBSE page', 'text', 'site.cbse.coupon'],
+        ],
         'tracking' => [
             'ga_id' => ['Google Analytics or Ads ID', 'text', 'site.tracking.ga'],
             'pixel_id' => ['Meta Pixel ID', 'text', 'site.tracking.pixel'],

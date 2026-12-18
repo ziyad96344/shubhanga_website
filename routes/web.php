@@ -14,6 +14,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
 
+// CBSE ad landing page. Sample at /cbse for now; cbse.shubhanga.co.in will point here.
+Route::get('/cbse', [\App\Http\Controllers\CbseController::class, 'show'])->name('cbse.landing');
+Route::post('/cbse/quote', [\App\Http\Controllers\CbseController::class, 'quote'])->middleware('throttle:120,1')->name('cbse.quote');
+Route::post('/cbse/order', [\App\Http\Controllers\CbseController::class, 'order'])->middleware('throttle:10,1')->name('cbse.order');
+
 // Catalogue
 Route::get('/books', [BookController::class, 'index'])->name('books.index');
 Route::post('/books/{slug}/review', [BookController::class, 'review'])->middleware(['auth', 'throttle:10,1'])->name('books.review');

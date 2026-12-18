@@ -17,6 +17,7 @@ class SettingsController extends Controller
         'store' => 'Store and shipping',
         'contact' => 'Contact details',
         'social' => 'Social links',
+        'cbse' => 'CBSE landing page',
         'tracking' => 'Google and Meta tracking',
         'mail' => 'Email (SMTP)',
         'payments' => 'Payments (Razorpay)',

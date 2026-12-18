@@ -1,4 +1,8 @@
 {
+  "_SplitText-CvXECZYQ.js": {
+    "file": "assets/SplitText-CvXECZYQ.js",
+    "name": "SplitText"
+  },
   "_fonts-BwDNtjBj.css": {
     "file": "assets/fonts-BwDNtjBj.css",
     "src": "_fonts-BwDNtjBj.css"
@@ -102,12 +106,21 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-BMzmMmn-.css",
+    "file": "assets/app-CViWjYcC.css",
     "name": "app",
     "names": [
       "app.css"
     ],
     "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/css/cbse.css": {
+    "file": "assets/cbse-BgJ5jVHs.css",
+    "name": "cbse",
+    "names": [
+      "cbse.css"
+    ],
+    "src": "resources/css/cbse.css",
     "isEntry": true
   },
   "resources/js/admin.js": {
@@ -117,9 +130,21 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-3sALCoLc.js",
+    "file": "assets/app-Bli2uPk4.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_SplitText-CvXECZYQ.js"
+    ]
+  },
+  "resources/js/cbse.js": {
+    "file": "assets/cbse-uakH7cGl.js",
+    "name": "cbse",
+    "src": "resources/js/cbse.js",
+    "isEntry": true,
+    "imports": [
+      "_SplitText-CvXECZYQ.js"
+    ]
   }
 }

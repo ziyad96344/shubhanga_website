@@ -32,6 +32,11 @@ return [
     // Turned off in Admin > Settings. Stays on while online payment is not set up.
     'cod_enabled' => true,
 
+    // The CBSE landing page. The coupon code is chosen in Admin > Settings.
+    'cbse' => [
+        'coupon' => env('CBSE_COUPON'),
+    ],
+
     // Editable in Admin > Settings.
     'shipping' => [
         'fee' => 49,

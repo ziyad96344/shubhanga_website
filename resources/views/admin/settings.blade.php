@@ -19,6 +19,7 @@
         'code_head' => 'Google Tag Manager, verification tags, chat widgets and most other tools go here.',
         'code_body' => 'For tools that ask for it, such as the <noscript> part of Google Tag Manager.',
         'code_footer' => 'For scripts that should load last.',
+        'cbse_coupon' => 'A code from Coupons. Its discount shows in the CBSE page banner and as a suggestion at checkout. Empty, or a coupon that is off or expired, hides the offer.',
         'ga_id' => 'G-... for Analytics, AW-... for Ads. Visits by staff are not counted.',
     ];
 @endphp
