@@ -12,9 +12,17 @@ use App\Http\Controllers\EnquiryController;
 use App\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Route;
 
+// cbse.shubhanga.co.in opens the CBSE landing page at its root. It runs the
+// same app, so checkout, orders and payment work there as on the main site.
+if ($cbseDomain = config('site.cbse.domain')) {
+    Route::domain($cbseDomain)->group(function () {
+        Route::get('/', [\App\Http\Controllers\CbseController::class, 'show'])->name('cbse.home');
+    });
+}
+
 Route::view('/', 'home')->name('home');
 
-// CBSE ad landing page. Sample at /cbse for now; cbse.shubhanga.co.in will point here.
+// CBSE ad landing page, also at the root of cbse.shubhanga.co.in (above).
 Route::get('/cbse', [\App\Http\Controllers\CbseController::class, 'show'])->name('cbse.landing');
 Route::post('/cbse/quote', [\App\Http\Controllers\CbseController::class, 'quote'])->middleware('throttle:120,1')->name('cbse.quote');
 Route::post('/cbse/order', [\App\Http\Controllers\CbseController::class, 'order'])->middleware('throttle:10,1')->name('cbse.order');

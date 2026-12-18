@@ -35,6 +35,8 @@ return [
     // The CBSE landing page. The coupon code is chosen in Admin > Settings.
     'cbse' => [
         'coupon' => env('CBSE_COUPON'),
+        // The subdomain whose home page is the CBSE landing page. Empty turns it off.
+        'domain' => env('CBSE_DOMAIN', 'cbse.shubhanga.co.in'),
     ],
 
     // Editable in Admin > Settings.
