@@ -30,29 +30,7 @@ class CbseController extends Controller
 
     public function show(): View
     {
-        $books = Book::active()
-            ->whereJsonContains('boards', 'CBSE')
-            ->whereNull('bundle')
-            ->orderBy('sort_order')->orderBy('id')
-            ->get();
-
-        $groupOf = [];
-        foreach (self::GROUPS as $key => [, $classes]) {
-            foreach ($classes as $class) {
-                $groupOf[$class] = $key;
-            }
-        }
-
-        $books = $books->map(function (Book $book) use ($groupOf) {
-            $row = $book->toCatalogArray();
-            $row['group'] = (string) ($groupOf[$book->class] ?? 'pre');
-            $row['class_label'] = is_numeric($book->class) ? 'Class '.$book->class : Catalog::classLabel((string) $book->class);
-            $row['name'] = $book->series === $book->title
-                ? trim($book->title.' '.$book->subject)
-                : trim($book->series.' '.$book->title.' '.$book->subject);
-
-            return $row;
-        });
+        $books = $this->books();
 
         $groups = collect(self::GROUPS)
             ->map(fn ($group, $key) => ['key' => (string) $key, 'label' => $group[0], 'count' => $books->where('group', (string) $key)->count()])
@@ -68,6 +46,81 @@ class CbseController extends Controller
             'stories' => Content::list('testimonial'),
             'whatsapp' => preg_replace('/\D/', '', (string) config('site.contact.phones.1.number')),
         ]);
+    }
+
+    /**
+     * Checkout for one book on its own page. Phones open this instead of the
+     * popup, which cannot scroll well on a small screen. Same form, same
+     * quote and order routes, so the flow is the same as on the landing page.
+     */
+    public function checkout(Request $request, string $slug): View
+    {
+        $book = $this->books()->firstWhere('slug', $slug);
+        abort_unless($book, 404);
+
+        return view('cbse.checkout', [
+            'book' => $book,
+            'offer' => $this->offer(),
+            'online' => Razorpay::enabled(),
+            'states' => CheckoutController::STATES,
+            'code' => strtoupper(substr(trim((string) $request->query('code')), 0, 40)),
+            'home' => $this->home(),
+        ]);
+    }
+
+    /** The landing page on whichever host the visitor is using. */
+    private function home(): string
+    {
+        $domain = config('site.cbse.domain');
+
+        return $domain && request()->getHost() === $domain ? route('cbse.home') : route('cbse.landing');
+    }
+
+    /**
+     * Every CBSE book on sale, with its class tab and display name.
+     *
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    private function books()
+    {
+        $groupOf = [];
+        foreach (self::GROUPS as $key => [, $classes]) {
+            foreach ($classes as $class) {
+                $groupOf[$class] = $key;
+            }
+        }
+
+        return Book::active()
+            ->whereJsonContains('boards', 'CBSE')
+            ->whereNull('bundle')
+            ->orderBy('sort_order')->orderBy('id')
+            ->get()
+            ->map(function (Book $book) use ($groupOf) {
+                $row = $book->toCatalogArray();
+                $row['group'] = (string) ($groupOf[$book->class] ?? 'pre');
+                $row['class_label'] = is_numeric($book->class) ? 'Class '.$book->class : Catalog::classLabel((string) $book->class);
+                $row['name'] = $book->series === $book->title
+                    ? trim($book->title.' '.$book->subject)
+                    : trim($book->series.' '.$book->title.' '.$book->subject);
+
+                return $row;
+            });
+    }
+
+    /**
+     * What the checkout script needs about each book, keyed by slug.
+     *
+     * @param  iterable<array<string, mixed>>  $books
+     */
+    public static function checkoutJson(iterable $books): string
+    {
+        return json_encode(collect($books)->mapWithKeys(fn ($b) => [$b['slug'] => [
+            'name' => $b['series'] === $b['title'] ? ($b['subject'] ?: $b['title']) : trim($b['title'].' '.$b['subject']),
+            'meta' => $b['series'].' · '.$b['class_label'],
+            'price' => $b['price'],
+            'image' => $b['image'],
+            'stock' => $b['stock'],
+        ]]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
     }
 
     /**

@@ -10,6 +10,11 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const rupees = (n) => '₹' + Number(n).toLocaleString('en-IN');
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Phones check out on their own page: just the form, native scrolling.
+    if ($('[data-checkout-page]')) {
+        checkout(null);
+        return;
+    }
     const lenis = initSmoothScroll();
     anchors(lenis);
     bar();
@@ -136,13 +141,17 @@ function copyCode() {
 }
 
 /**
- * Buy now opens a short checkout for that one book. Prices come from the
- * server (book, coupon, delivery to the PIN code), and placing the order
- * posts to the store's own checkout, which opens Razorpay next.
+ * Buy now opens a short checkout for that one book: a popup on wider
+ * screens, its own page on phones (a tall popup cannot scroll well there).
+ * Prices come from the server (book, coupon, delivery to the PIN code), and
+ * placing the order posts to the store's own checkout, which opens Razorpay next.
  */
+const PHONE = '(max-width: 767px)';
+
 function checkout(lenis) {
     const books = JSON.parse($('[data-books]').textContent);
     const dialog = $('[data-checkout]');
+    const asPage = dialog.hasAttribute('data-checkout-page');
     const form = $('[data-checkout-form]');
     const input = $('[data-coupon-input]', dialog);
     const applyButton = $('[data-coupon-apply]', dialog);
@@ -244,6 +253,7 @@ function checkout(lenis) {
         pay.disabled = false;
         render();
         refresh();
+        if (asPage) return;
         lenis?.stop();
         dialog.showModal();
         gsap.fromTo(dialog, { y: 40, autoAlpha: 0, scale: 0.97 }, { y: 0, autoAlpha: 1, scale: 1, duration: 0.5, ease: 'expo.out' });
@@ -251,7 +261,12 @@ function checkout(lenis) {
 
     document.addEventListener('click', (event) => {
         const button = event.target.closest('[data-buy]');
-        if (button) open(button.dataset.buy);
+        if (!button) return;
+        if (matchMedia(PHONE).matches && dialog.dataset.pageUrl) {
+            location.href = dialog.dataset.pageUrl.replace('__slug__', encodeURIComponent(button.dataset.buy));
+            return;
+        }
+        open(button.dataset.buy);
     });
 
     $$('[data-qty]', dialog).forEach((b) =>
@@ -291,9 +306,11 @@ function checkout(lenis) {
     stateField.addEventListener('change', refreshSoon);
     pinField.addEventListener('input', () => pinField.value.trim().length === 6 && refreshSoon());
 
-    $$('[data-close]', dialog).forEach((b) => b.addEventListener('click', () => dialog.close()));
-    dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
-    dialog.addEventListener('close', () => lenis?.start());
+    if (!asPage) {
+        $$('[data-close]', dialog).forEach((b) => b.addEventListener('click', () => dialog.close()));
+        dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
+        dialog.addEventListener('close', () => lenis?.start());
+    }
 
     const fields = validation(form, () => quote);
 
@@ -312,7 +329,8 @@ function checkout(lenis) {
         pay.disabled = true;
     });
 
-    // Back from the server with a problem: open the same book again, details kept.
+    // The checkout page starts with its book; on the landing page, back from
+    // the server with a problem: open the same book again, details kept.
     if (dialog.dataset.reopen) {
         open(dialog.dataset.reopen, dialog.dataset.oldQty, dialog.dataset.oldCoupon);
     }
