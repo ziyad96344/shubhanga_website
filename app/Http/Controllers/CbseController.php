@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\Content;
 use App\Models\Coupon;
+use App\Models\Order;
 use App\Support\Cart;
+use App\Support\FieldRules;
 use App\Support\Razorpay;
 use App\Support\Shipping;
 use Illuminate\Contracts\View\View;
@@ -48,7 +50,7 @@ class CbseController extends Controller
             'online' => Razorpay::enabled(),
             'states' => CheckoutController::STATES,
             'stories' => Content::list('testimonial'),
-            'whatsapp' => preg_replace('/\D/', '', (string) config('site.contact.phones.1.number')),
+            'whatsapp' => $this->whatsapp(),
         ]);
     }
 
@@ -71,6 +73,39 @@ class CbseController extends Controller
             'code' => strtoupper(substr(trim((string) $request->query('code')), 0, 40)),
             'home' => $this->home(),
         ]);
+    }
+
+    /** Track an order, in the CBSE page's look. Same lookup as the main site's Track order. */
+    public function trackForm(): View
+    {
+        return view('cbse.track', ['order' => null, 'home' => $this->home(), 'whatsapp' => $this->whatsapp()]);
+    }
+
+    /** Finds the order by its number and the mobile number it was placed with. */
+    public function track(Request $request)
+    {
+        $request->merge(['number' => strtoupper(preg_replace('/\s+/', '', (string) $request->input('number')))]);
+        FieldRules::tidy($request, ['phone' => 'phone']);
+
+        $data = $request->validate([
+            'number' => ['required', 'string', 'max:20', 'regex:/^[A-Z0-9-]+$/'],
+            'phone' => ['required', ...FieldRules::for('phone')],
+        ], [
+            'required' => 'Please fill in this field.',
+            'number.regex' => 'Enter the order number from your email, like SP-26-95DCFF.',
+        ] + FieldRules::messages(['phone' => 'phone']));
+
+        $order = Order::with('items')->where('number', $data['number'])->where('phone', $data['phone'])->first();
+        if (! $order) {
+            return back()->withInput()->withErrors(['number' => 'We could not find an order with this number and mobile number. Check both and try again.']);
+        }
+
+        return view('cbse.track', ['order' => $order, 'home' => $this->home(), 'whatsapp' => $this->whatsapp()]);
+    }
+
+    private function whatsapp(): string
+    {
+        return preg_replace('/\D/', '', (string) config('site.contact.phones.1.number'));
     }
 
     /** The landing page on whichever host the visitor is using. */

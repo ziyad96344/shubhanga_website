@@ -24,6 +24,8 @@ Route::view('/', 'home')->name('home');
 
 // CBSE ad landing page, also at the root of cbse.shubhanga.co.in (above).
 Route::get('/cbse', [\App\Http\Controllers\CbseController::class, 'show'])->name('cbse.landing');
+Route::get('/cbse/track', [\App\Http\Controllers\CbseController::class, 'trackForm'])->name('cbse.track');
+Route::post('/cbse/track', [\App\Http\Controllers\CbseController::class, 'track'])->middleware('throttle:10,1')->name('cbse.track.submit');
 Route::get('/cbse/checkout/{slug}', [\App\Http\Controllers\CbseController::class, 'checkout'])->name('cbse.checkout');
 Route::post('/cbse/quote', [\App\Http\Controllers\CbseController::class, 'quote'])->middleware('throttle:120,1')->name('cbse.quote');
 Route::post('/cbse/order', [\App\Http\Controllers\CbseController::class, 'order'])->middleware('throttle:10,1')->name('cbse.order');

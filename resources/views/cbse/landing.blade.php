@@ -18,6 +18,12 @@
         ['Competency-Mastery Questions', 'Case-based and competency questions, as in the new paper pattern.'],
         ['Visual Practice Sheets', 'Diagrams, maps and charts to practise until they stick.'],
     ];
+    // Banners made in Flow for the ads; they take turns in the hero.
+    $slides = [
+        ['hero-books', 'The six Smart Scores CBSE Class 10 books standing on a study desk with a pencil and a ruler'],
+        ['hero-student', 'A Class 10 student revising from the Smart Scores Mathematics and Science books'],
+        ['hero-stack', 'The Smart Scores books stacked beside an open solved board exam paper and a cup of tea'],
+    ];
 @endphp
 <html lang="en-IN" class="scroll-pt-36">
 <head>
@@ -46,13 +52,13 @@
                 <img src="{{ asset(config('site.logo_mark')) }}" alt="" width="34" height="38" class="h-9 w-auto">
                 <span class="leading-none">
                     <span class="block font-display text-2xl">Shubhanga</span>
-                    <span class="block text-[10px] font-semibold uppercase tracking-[.24em] text-ink-soft">CBSE Class 10</span>
+                    <span class="block whitespace-nowrap text-[10px] font-semibold uppercase tracking-[.16em] text-ink-soft sm:tracking-[.24em]">CBSE Class 10</span>
                 </span>
             </a>
             <nav class="flex items-center gap-1 text-sm font-medium sm:gap-2">
                 <a href="#books" class="hidden rounded-full px-4 py-2 hover:bg-cream sm:block">Books</a>
                 <a href="#schools" class="hidden rounded-full px-4 py-2 hover:bg-cream md:block">For schools</a>
-                <a href="{{ route('orders.track') }}" class="whitespace-nowrap rounded-full px-3 py-2 hover:bg-cream sm:px-4">Track order</a>
+                <a href="{{ route('cbse.track') }}" class="whitespace-nowrap rounded-full px-3 py-2 hover:bg-cream sm:px-4">Track order</a>
                 <a href="#books" class="whitespace-nowrap rounded-full bg-ink px-4 py-2.5 text-white transition hover:bg-brand sm:px-5">Shop now</a>
             </nav>
         </div>
@@ -61,15 +67,27 @@
 
 <main>
     {{-- 1. Banner: the deal, the price of the set and the countdown --}}
-    <section class="relative overflow-hidden bg-[#f7efd8] pt-28 pb-10 md:pt-36 lg:pb-0" aria-label="Offer">
-        <div class="relative mx-auto grid w-[min(1280px,100%-2rem)] items-center gap-10 lg:min-h-[680px] lg:grid-cols-[1.05fr_.95fr]">
-            <div class="relative z-10 grid justify-items-start gap-6 lg:py-16">
+    <section class="relative overflow-hidden bg-[#f7efd8] pt-[6.25rem] lg:flex lg:min-h-svh lg:items-center lg:pt-[7rem] lg:pb-12" aria-label="Offer" data-slides>
+        {{-- Banners made in Flow fill the hero and take turns; the offer sits on their empty left side --}}
+        <div class="relative aspect-[16/10] lg:absolute lg:inset-y-0 lg:right-0 lg:left-[28%] lg:aspect-auto" data-hero-art>
+            @foreach ($slides as $i => [$file, $alt])
+                <img src="{{ asset('images/cbse/banners/'.$file.'-1280.webp') }}" srcset="{{ asset('images/cbse/banners/'.$file.'-1280.webp') }} 1280w, {{ asset('images/cbse/banners/'.$file.'-1920.webp') }} 1920w"
+                     sizes="100vw" alt="{{ $alt }}" width="1920" height="1080" @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif
+                     class="absolute inset-0 size-full object-cover object-[78%_center] transition-opacity duration-1000 {{ $i === 0 ? 'opacity-100' : 'opacity-0' }}" data-slide @if ($i) aria-hidden="true" @endif>
+            @endforeach
+            {{-- Keeps the text readable: cream on the left on wide screens, a fade into the text below on phones --}}
+            <span class="absolute inset-0 hidden bg-[linear-gradient(90deg,#f7efd8_0%,rgb(247_239_216/.85)_14%,rgb(247_239_216/0)_38%)] lg:block" aria-hidden="true"></span>
+            <span class="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#f7efd8] lg:hidden" aria-hidden="true"></span>
+        </div>
+
+        <div class="relative mx-auto w-[min(1280px,100%-2rem)] pb-10 lg:pb-0">
+            <div class="relative z-10 grid max-w-[40rem] justify-items-start gap-5 lg:gap-[clamp(.75rem,2svh,1.5rem)]">
                 <p class="inline-flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[.18em]" data-hero>
                     <span class="rounded-full bg-white/70 px-4 py-1.5 text-ink-soft">CBSE Class 10 · Boards 2027</span>
                     <span class="flex items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-white"><span class="size-1.5 animate-pulse rounded-full bg-white"></span>Limited time deal</span>
                 </p>
 
-                <h1 class="font-display text-[clamp(3rem,7.4vw,6.2rem)] uppercase leading-[.88] tracking-[-.01em]" data-hero-title>
+                <h1 class="font-display text-[clamp(2.8rem,min(6vw,9svh),5.4rem)] uppercase leading-[.88] tracking-[-.01em]" data-hero-title>
                     Learn smart, <em class="normal-case text-brand">score big</em> in the boards
                 </h1>
                 <p class="max-w-[36rem] leading-relaxed text-ink-soft sm:text-lg" data-hero>
@@ -78,7 +96,7 @@
                 </p>
 
                 {{-- Price of the set and the countdown --}}
-                <div class="grid w-full max-w-[34rem] gap-5 rounded-3xl bg-white p-5 shadow-[0_24px_50px_-28px_rgba(34,21,24,.45)] sm:p-6" data-hero>
+                <div class="grid w-full max-w-[34rem] gap-4 rounded-3xl bg-white p-5 shadow-[0_24px_50px_-28px_rgba(34,21,24,.45)]" data-hero>
                     @if ($set)
                         <div class="flex flex-wrap items-end justify-between gap-3">
                             <div class="grid gap-1">
@@ -100,14 +118,14 @@
                     </div>
                     <div class="grid gap-3 sm:grid-cols-[1fr_auto]">
                         @if ($set)
-                            <button type="button" data-buy="{{ $set['slug'] }}" class="group flex items-center justify-center gap-3 rounded-full bg-brand py-4 pr-4 pl-7 font-semibold text-white shadow-[0_14px_30px_-12px_rgba(200,16,46,.6)] transition hover:bg-brand-deep active:scale-[.98]">
+                            <button type="button" data-buy="{{ $set['slug'] }}" class="group flex items-center justify-center gap-3 rounded-full bg-brand py-3 pr-3 pl-7 font-semibold text-white shadow-[0_14px_30px_-12px_rgba(200,16,46,.6)] transition hover:bg-brand-deep active:scale-[.98]">
                                 Buy the full set
                                 <span class="grid size-8 place-items-center rounded-full bg-white/15 transition group-hover:translate-x-1">
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                                 </span>
                             </button>
                         @endif
-                        <a href="#books" class="flex items-center justify-center rounded-full border border-ink/15 px-6 py-4 font-semibold transition hover:border-ink">Single books</a>
+                        <a href="#books" class="flex items-center justify-center rounded-full border border-ink/15 px-6 py-3 font-semibold transition hover:border-ink">Single books</a>
                     </div>
                 </div>
 
@@ -127,22 +145,12 @@
                 </ul>
             </div>
 
-            {{-- The covers, fanned out --}}
-            <div class="relative order-first mx-auto -mb-6 aspect-[10/8] w-full max-w-[460px] lg:order-none lg:mb-0 lg:aspect-[10/9] lg:max-w-none" data-hero-art aria-hidden="true">
-                <span class="absolute inset-[8%] rounded-full bg-white/60 blur-3xl"></span>
-                @foreach ($books->take(6)->values() as $i => $book)
-                    @php($n = min($count, 6))
-                    @php($offset = $i - ($n - 1) / 2)
-                    <span class="absolute top-[10%] left-1/2 w-[34%] hover:!z-20"
-                          style="transform: translateX(calc(-50% + {{ $offset * 36 }}%)) translateY({{ abs($offset) * 7 }}%) rotate({{ $offset * 7 }}deg); z-index: {{ 10 - (int) ceil(abs($offset)) }};">
-                        <img src="{{ $book['image'] }}" alt="" width="300" height="400" @if ($i < 3) fetchpriority="high" @else loading="lazy" @endif
-                             class="w-full rounded-md shadow-[0_30px_50px_-24px_rgba(34,21,24,.65)] transition-transform duration-500 [transition-timing-function:var(--ease-out)] hover:-translate-y-4" data-fan>
-                    </span>
-                @endforeach
-                <span class="absolute right-[2%] bottom-[4%] z-30 grid size-28 rotate-12 place-items-center rounded-full bg-brand text-center text-white shadow-xl sm:size-32" data-badge>
-                    <span class="leading-none"><span class="block text-4xl font-bold sm:text-5xl">{{ $pct }}%</span><span class="text-sm font-semibold uppercase tracking-[.2em]">off</span></span>
-                </span>
-            </div>
+        </div>
+
+        <div class="absolute right-[max(1rem,calc((100%-1280px)/2))] bottom-5 z-10 flex gap-2 max-lg:top-[calc(6.25rem+62.5vw-2.25rem)] max-lg:bottom-auto max-lg:left-1/2 max-lg:right-auto max-lg:-translate-x-1/2" role="group" aria-label="Choose a banner">
+            @foreach ($slides as $i => $slide)
+                <button type="button" class="h-2.5 rounded-full shadow-sm transition-all {{ $i === 0 ? 'w-8 bg-brand' : 'w-2.5 bg-ink/25 hover:bg-ink/45' }}" data-dot="{{ $i }}" aria-label="Banner {{ $i + 1 }}" @if ($i === 0) aria-current="true" @endif></button>
+            @endforeach
         </div>
     </section>
 
@@ -353,7 +361,7 @@
         <p>© {{ date('Y') }} {{ config('site.full_name') }}, Hyderabad</p>
         <nav class="flex flex-wrap gap-x-6 gap-y-2">
             <a href="{{ $main }}" class="hover:text-ink">{{ config('site.domain') }}</a>
-            <a href="{{ route('orders.track') }}" class="hover:text-ink">Track order</a>
+            <a href="{{ route('cbse.track') }}" class="hover:text-ink">Track order</a>
             <a href="{{ route('policy', 'shipping-policy') }}" class="hover:text-ink">Shipping</a>
             <a href="{{ route('policy', 'refund-policy') }}" class="hover:text-ink">Returns</a>
             <a href="mailto:{{ config('site.contact.order_email') }}" class="hover:text-ink">{{ config('site.contact.order_email') }}</a>

@@ -15,14 +15,102 @@ document.addEventListener('DOMContentLoaded', () => {
         checkout(null);
         return;
     }
+    if ($('[data-track]')) {
+        trackForm($('[data-track]'));
+        return;
+    }
     const lenis = initSmoothScroll();
     anchors(lenis);
     bar();
     deal();
+    slides();
     copyCode();
     checkout(lenis);
     motion();
 });
+
+/**
+ * Hero banners take turns every few seconds; the dots pick one. Turning
+ * stops while the pointer is over them, and never starts with reduced motion.
+ */
+function slides() {
+    const root = $('[data-slides]');
+    if (!root) return;
+    const images = $$('[data-slide]', root);
+    const dots = $$('[data-dot]', root);
+    let current = 0;
+    let timer = null;
+
+    const show = (next) => {
+        current = (next + images.length) % images.length;
+        images.forEach((img, i) => {
+            img.classList.toggle('opacity-100', i === current);
+            img.classList.toggle('opacity-0', i !== current);
+            img.toggleAttribute('aria-hidden', i !== current);
+        });
+        dots.forEach((dot, i) => {
+            const on = i === current;
+            dot.classList.toggle('w-8', on);
+            dot.classList.toggle('bg-brand', on);
+            dot.classList.toggle('w-2.5', !on);
+            dot.classList.toggle('bg-ink/25', !on);
+            dot.toggleAttribute('aria-current', on);
+        });
+    };
+    const stop = () => clearInterval(timer);
+    const start = () => {
+        stop();
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => show(current + 1), 4500);
+    };
+
+    dots.forEach((dot) => dot.addEventListener('click', () => {
+        show(Number(dot.dataset.dot));
+        start();
+    }));
+    root.addEventListener('pointerenter', stop);
+    root.addEventListener('pointerleave', start);
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+    start();
+}
+
+/**
+ * Track order: checks the order number and mobile number as they are typed,
+ * with the same rules as the server, and stops an empty or wrong submit.
+ */
+function trackForm(form) {
+    const rules = {
+        number: (v) => (!v ? 'Please fill in this field.' : /^[A-Z0-9-]{4,20}$/.test(v) ? '' : 'Enter the order number from your email, like SP-26-95DCFF.'),
+        phone: (v) =>
+            !v ? 'Please fill in this field.' : !/^[6-9]\d{9}$/.test(v) ? 'Enter a 10 digit mobile number starting with 6, 7, 8 or 9.' : /^(\d)\1{9}$/.test(v) ? 'Enter a real mobile number.' : '',
+    };
+    const tidy = {
+        number: (v) => v.replace(/\s+/g, '').toUpperCase(),
+        phone: (v) => {
+            const d = v.replace(/\D/g, '');
+            return /^(91|0)\d{10}$/.test(d) ? d.slice(-10) : d;
+        },
+    };
+    const check = (input, clean) => {
+        if (clean) input.value = tidy[input.name](input.value);
+        const message = rules[input.name](tidy[input.name](input.value));
+        const error = $('[data-error]', input.closest('[data-field]'));
+        error.textContent = message;
+        input.toggleAttribute('aria-invalid', !!message);
+        return !message;
+    };
+    const inputs = [form.elements.number, form.elements.phone];
+    inputs.forEach((input) => {
+        input.addEventListener('blur', () => input.value && check(input, true));
+        input.addEventListener('input', () => input.hasAttribute('aria-invalid') && check(input, false));
+    });
+    form.addEventListener('submit', (event) => {
+        const bad = inputs.filter((input) => !check(input, true));
+        if (bad.length) {
+            event.preventDefault();
+            bad[0].focus();
+        }
+    });
+}
 
 /** In-page links glide with Lenis and land below the fixed bar. */
 function anchors(lenis) {
@@ -423,16 +511,8 @@ function motion() {
             intro
                 .from(split.lines, { yPercent: 110, duration: 1.1, stagger: 0.08 })
                 .from('[data-hero]', { y: 24, autoAlpha: 0, duration: 0.9, stagger: 0.08 }, 0.25)
-                .from('[data-hero-art]', { x: 80, autoAlpha: 0, duration: 1.4 }, 0.1)
-                .from('[data-fan]', { y: 60, autoAlpha: 0, duration: 1.2, stagger: 0.07, clearProps: 'all' }, 0.3)
-                .from('[data-badge]', { scale: 0, rotate: -40, duration: 1, ease: 'back.out(2)' }, 0.9);
+                .from('[data-hero-art]', { autoAlpha: 0, scale: 1.04, duration: 1.6 }, 0);
 
-            // The books drift up a little as the banner scrolls away.
-            gsap.to('[data-hero-art]', {
-                yPercent: -8,
-                ease: 'none',
-                scrollTrigger: { trigger: '[data-hero-art]', start: 'top top', end: 'bottom top', scrub: true },
-            });
 
             $$('[data-reveal]').forEach((el) => {
                 gsap.from(el, { y: 40, autoAlpha: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%' } });
