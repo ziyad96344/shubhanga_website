@@ -81,15 +81,22 @@
                             @endif
                         </div>
                     @else
-                        <ol class="grid grid-cols-4">
+                        <p class="text-sm text-ink-soft">Status: <strong class="font-semibold text-ink">{{ $order->statusLabel() }}</strong></p>
+                        <ol class="mt-5 grid grid-cols-4">
                             @foreach ($steps as $i => $step)
                                 @php($done = $reached !== false && $i <= $reached)
-                                <li class="relative grid justify-items-center gap-2 text-center text-xs font-semibold sm:text-sm {{ $done ? 'text-ink' : 'text-ink-soft/60' }}">
+                                @php($now = $reached === $i && $step !== 'delivered')
+                                <li class="relative grid justify-items-center gap-2.5 text-center text-xs font-semibold leading-tight sm:text-sm {{ $done ? 'text-ink' : 'text-ink-soft/70' }}" @if ($reached === $i) aria-current="step" @endif>
                                     @if ($i)
-                                        <span class="absolute top-4 right-1/2 h-1 w-full -translate-y-1/2 rounded-full {{ $done ? 'bg-leaf' : 'bg-ink/10' }}" aria-hidden="true"></span>
+                                        {{-- Line from the step before, stopping short of both circles --}}
+                                        <span class="absolute top-[1.125rem] right-[calc(50%+1.5rem)] left-[calc(-50%+1.5rem)] h-0.5 -translate-y-1/2 rounded-full {{ $done ? 'bg-leaf' : 'bg-ink/10' }}" aria-hidden="true"></span>
                                     @endif
-                                    <span class="relative grid size-8 place-items-center rounded-full {{ $done ? 'bg-leaf text-white' : 'border-2 border-ink/15 bg-white' }}" aria-hidden="true">
-                                        @if ($done)<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>@endif
+                                    <span class="relative z-10 grid size-9 place-items-center rounded-full text-sm {{ $done ? 'bg-leaf text-white' : 'bg-cream text-ink-soft/70' }} {{ $now ? 'ring-4 ring-leaf/20' : '' }}" aria-hidden="true">
+                                        @if ($done)
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+                                        @else
+                                            {{ $i + 1 }}
+                                        @endif
                                     </span>
                                     {{ \App\Models\Order::STATUS_LABELS[$step] }}
                                     <span class="sr-only">{{ $done ? '(done)' : '(not yet)' }}</span>
