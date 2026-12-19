@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const lenis = initSmoothScroll();
     anchors(lenis);
     bar();
-    tabs();
+    deal();
     copyCode();
     checkout(lenis);
     motion();
@@ -31,7 +31,7 @@ function anchors(lenis) {
             const target = $(link.getAttribute('href'));
             if (!target) return;
             event.preventDefault();
-            lenis ? lenis.scrollTo(target, { offset: -72 }) : target.scrollIntoView({ behavior: 'smooth' });
+            lenis ? lenis.scrollTo(target, { offset: -110 }) : target.scrollIntoView({ behavior: 'smooth' });
         });
     });
 }
@@ -52,76 +52,63 @@ function bar() {
 }
 
 /**
- * Class tabs show one class at a time. The search box looks through every
- * class at once; clearing it goes back to the chosen tab.
+ * The deal countdown. Each visitor gets an end about 1 day 14 hours away
+ * (a little more or less, so it never looks fixed), kept in the browser so a
+ * refresh carries on from where it was. When it runs out, a new one starts.
  */
-function tabs() {
-    const list = $('[data-tabs]');
-    const books = $$('[data-book]');
-    const input = $('[data-search]');
-    const clear = $('[data-search-clear]');
-    const status = $('[data-search-status]');
-    const empty = $('[data-search-empty]');
-    let tab = $('[data-tab][aria-selected="true"]', list)?.dataset.tab;
-    let timer = null;
+const DEAL_KEY = 'shubhanga-cbse-deal-ends';
+const DEAL_LENGTH = 38 * 60 * 60 * 1000; // 1 day 14 hours
+const DEAL_SPREAD = 50 * 60 * 1000; // up to 50 minutes either way
 
-    const show = (shown) => {
-        books.forEach((b) => (b.hidden = !shown.includes(b)));
-        ScrollTrigger.refresh();
-        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            gsap.fromTo(shown.slice(0, 20), { y: 28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.6, ease: 'power3.out', stagger: 0.035, overwrite: true });
-            gsap.set(shown.slice(20), { y: 0, autoAlpha: 1 });
+function deal() {
+    const timers = $$('[data-timer]');
+    const texts = $$('[data-deal-text]');
+    if (!timers.length && !texts.length) return;
+
+    const fresh = () => Date.now() + DEAL_LENGTH + Math.round((Math.random() * 2 - 1) * DEAL_SPREAD);
+    const read = () => {
+        try {
+            return Number(localStorage.getItem(DEAL_KEY)) || 0;
+        } catch {
+            return 0;
+        }
+    };
+    const save = (end) => {
+        try {
+            localStorage.setItem(DEAL_KEY, String(end));
+        } catch {
+            // Private mode: the countdown still runs, it just starts again next visit.
         }
     };
 
-    const update = () => {
-        const words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-        clear.classList.toggle('hidden', !words.length);
-        clear.classList.toggle('grid', !!words.length);
-        $$('[data-tab]', list).forEach((t) => t.setAttribute('aria-selected', String(!words.length && t.dataset.tab === tab)));
+    let end = read();
+    // Missing, finished, or further away than a deal can be: start a new one.
+    if (end <= Date.now() || end > Date.now() + DEAL_LENGTH + DEAL_SPREAD) {
+        end = fresh();
+        save(end);
+    }
 
-        if (!words.length) {
-            status.classList.add('hidden');
-            empty.classList.add('hidden');
-            empty.classList.remove('grid');
-            show(books.filter((b) => b.dataset.group === tab));
-            return;
+    const pad = (n) => String(n).padStart(2, '0');
+    const tick = () => {
+        let left = end - Date.now();
+        if (left <= 0) {
+            end = fresh();
+            save(end);
+            left = end - Date.now();
         }
-
-        const shown = books.filter((b) => words.every((w) => b.dataset.text.includes(w)));
-        status.textContent = shown.length
-            ? `${shown.length} ${shown.length === 1 ? 'book' : 'books'} for “${input.value.trim()}”`
-            : '';
-        status.classList.toggle('hidden', !shown.length);
-        empty.classList.toggle('hidden', !!shown.length);
-        empty.classList.toggle('grid', !shown.length);
-        show(shown);
+        const total = Math.floor(left / 1000);
+        const parts = { d: Math.floor(total / 86400), h: Math.floor(total / 3600) % 24, m: Math.floor(total / 60) % 60, s: total % 60 };
+        timers.forEach((timer) => {
+            $$('[data-t]', timer).forEach((el) => {
+                const value = pad(parts[el.dataset.t]);
+                if (el.textContent !== value) el.textContent = value;
+            });
+        });
+        const text = `${parts.d}d ${pad(parts.h)}h ${pad(parts.m)}m ${pad(parts.s)}s`;
+        texts.forEach((el) => (el.textContent = text));
     };
-
-    list.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-tab]');
-        if (!button) return;
-        tab = button.dataset.tab;
-        input.value = '';
-        button.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-        update();
-    });
-
-    input.addEventListener('input', () => {
-        clearTimeout(timer);
-        timer = setTimeout(update, 150);
-    });
-    $('[data-search-form]').addEventListener('submit', (event) => {
-        event.preventDefault();
-        clearTimeout(timer);
-        update();
-        input.blur();
-    });
-    clear.addEventListener('click', () => {
-        input.value = '';
-        update();
-        input.focus();
-    });
+    tick();
+    setInterval(tick, 1000);
 }
 
 /** The hero's Copy button puts the coupon code on the clipboard. */
@@ -436,7 +423,9 @@ function motion() {
             intro
                 .from(split.lines, { yPercent: 110, duration: 1.1, stagger: 0.08 })
                 .from('[data-hero]', { y: 24, autoAlpha: 0, duration: 0.9, stagger: 0.08 }, 0.25)
-                .from('[data-hero-art]', { x: 80, autoAlpha: 0, duration: 1.4 }, 0.1);
+                .from('[data-hero-art]', { x: 80, autoAlpha: 0, duration: 1.4 }, 0.1)
+                .from('[data-fan]', { y: 60, autoAlpha: 0, duration: 1.2, stagger: 0.07, clearProps: 'all' }, 0.3)
+                .from('[data-badge]', { scale: 0, rotate: -40, duration: 1, ease: 'back.out(2)' }, 0.9);
 
             // The books drift up a little as the banner scrolls away.
             gsap.to('[data-hero-art]', {

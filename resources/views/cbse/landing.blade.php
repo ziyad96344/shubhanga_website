@@ -1,24 +1,30 @@
 <!DOCTYPE html>
 @php
     $count = $books->count();
-    $from = $books->min('price');
-    $wa = 'https://wa.me/'.$whatsapp.'?text='.rawurlencode('Hi, I want to order CBSE books from Shubhanga.');
-    $main = rtrim(config('app.url'), '/');
+    $wa = 'https://wa.me/'.$whatsapp.'?text='.rawurlencode('Hi, I want to order the Smart Scores CBSE Class 10 books.');
+    $waBulk = 'https://wa.me/'.$whatsapp.'?text='.rawurlencode('Hi, I want special pricing on a bulk order of Smart Scores CBSE Class 10 books.');
+    $main = 'https://'.config('site.domain');
+    // The deal is the gap between MRP and selling price (10% in the ad copy kit).
+    $saveAll = $set ? $set['mrp'] - $set['price'] : 0;
+    $pct = $set && $set['mrp'] ? (int) round(100 - $set['price'] / $set['mrp'] * 100) : (int) round($books->max(fn ($b) => $b['mrp'] ? 100 - $b['price'] / $b['mrp'] * 100 : 0));
     // Placeholder tiles until the client sends partner school names and logos.
     $schools = array_fill(0, 8, null);
-    $benefits = [
-        ['Mapped to the CBSE syllabus', 'Chapters follow the NCERT order and NEP 2020, so the book in the bag matches what is taught in class.'],
-        ['Practice on every page', 'Worksheets, activities and end-of-chapter tests that children can do on their own and teachers can check fast.'],
-        ['Support for teachers', 'Teacher manuals, answer keys and free specimen copies for schools that adopt the series.'],
-        ['Delivered to your door', 'Order online, pay by UPI or card, and follow the parcel until it reaches your home or school.'],
+    $kit = [
+        ['Fully Syllabus Aligned', 'Strictly updated as per the latest CBSE syllabus, chapter by chapter.'],
+        ['Concept Booster Modules', 'Short, clear explanations that make every chapter click.'],
+        ['Smart Revision Tools', 'Mind maps and quick recaps for the last weeks before the boards.'],
+        ['Performance-Driven Tests', 'Board-style tests to check where your child stands.'],
+        ['Board Exam Fast-Track', 'The questions that come up again and again, in one place.'],
+        ['Competency-Mastery Questions', 'Case-based and competency questions, as in the new paper pattern.'],
+        ['Visual Practice Sheets', 'Diagrams, maps and charts to practise until they stick.'],
     ];
 @endphp
-<html lang="en-IN" class="scroll-pt-28">
+<html lang="en-IN" class="scroll-pt-36">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CBSE Books, Nursery to Class 10 | Shubhanga Publications</title>
-    <meta name="description" content="Buy Shubhanga CBSE books online: {{ $count }} titles from Nursery to Class 10, mapped to NCERT and NEP 2020. Pay online and track your order.">
+    <title>Smart Scores CBSE Class 10 Study Material, {{ $pct }}% Off | Shubhanga</title>
+    <meta name="description" content="Smart Scores CBSE Class 10 study material: English, Maths, Science, Biology, Social Science and Hindi, with the last 10 years' solved board papers. Order today and get {{ $pct }}% off.">
     <meta name="robots" content="noindex, follow">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" href="{{ asset(config('site.logo_icon')) }}">
@@ -27,84 +33,115 @@
 </head>
 <body id="top" class="bg-paper font-body text-ink antialiased [overflow-x:clip]">
 
-{{-- Top bar --}}
-<header class="fixed inset-x-0 top-0 z-40 transition-[background,box-shadow] duration-300 data-[scrolled]:bg-white/90 data-[scrolled]:shadow-[0_1px_0_rgba(34,21,24,.08)] data-[scrolled]:backdrop-blur" data-bar>
-    <div class="mx-auto flex h-18 w-[min(1280px,100%-2rem)] items-center justify-between gap-4">
-        <a href="#top" class="flex items-center gap-2.5" aria-label="Shubhanga CBSE Books, back to top">
-            <img src="{{ asset(config('site.logo_mark')) }}" alt="" width="34" height="38" class="h-9 w-auto">
-            <span class="leading-none">
-                <span class="block font-display text-2xl">Shubhanga</span>
-                <span class="block text-[10px] font-semibold uppercase tracking-[.24em] text-ink-soft">CBSE Books</span>
-            </span>
-        </a>
-        <nav class="flex items-center gap-1 text-sm font-medium sm:gap-2">
-            <a href="#books" class="hidden rounded-full px-4 py-2 hover:bg-cream sm:block">Books</a>
-            <a href="#schools" class="hidden rounded-full px-4 py-2 hover:bg-cream md:block">For schools</a>
-            <a href="{{ $main }}/track-order" class="whitespace-nowrap rounded-full px-3 py-2 hover:bg-cream sm:px-4">Track order</a>
-            <a href="#books" class="whitespace-nowrap rounded-full bg-ink px-4 py-2.5 text-white transition hover:bg-brand sm:px-5">Shop now</a>
-        </nav>
+{{-- Deal strip and top bar --}}
+<header class="fixed inset-x-0 top-0 z-40" data-bar>
+    <a href="#books" class="flex items-center justify-center gap-x-3 gap-y-1 bg-brand px-4 py-2 text-center text-[13px] font-semibold text-white">
+        <span class="flex items-center gap-2"><span class="size-2 animate-pulse rounded-full bg-white"></span>Limited time deal: {{ $pct }}% off</span>
+        <span class="text-white/70">·</span>
+        <span>Ends in <span class="font-mono tabular-nums" data-deal-text>1d 14h 00m 00s</span></span>
+    </a>
+    <div class="transition-[background,box-shadow] duration-300 [[data-scrolled]_&]:bg-white/90 [[data-scrolled]_&]:shadow-[0_1px_0_rgba(34,21,24,.08)] [[data-scrolled]_&]:backdrop-blur">
+        <div class="mx-auto flex h-16 w-[min(1280px,100%-2rem)] items-center justify-between gap-4">
+            <a href="#top" class="flex items-center gap-2.5" aria-label="Shubhanga Smart Scores, back to top">
+                <img src="{{ asset(config('site.logo_mark')) }}" alt="" width="34" height="38" class="h-9 w-auto">
+                <span class="leading-none">
+                    <span class="block font-display text-2xl">Shubhanga</span>
+                    <span class="block text-[10px] font-semibold uppercase tracking-[.24em] text-ink-soft">CBSE Class 10</span>
+                </span>
+            </a>
+            <nav class="flex items-center gap-1 text-sm font-medium sm:gap-2">
+                <a href="#books" class="hidden rounded-full px-4 py-2 hover:bg-cream sm:block">Books</a>
+                <a href="#schools" class="hidden rounded-full px-4 py-2 hover:bg-cream md:block">For schools</a>
+                <a href="{{ route('orders.track') }}" class="whitespace-nowrap rounded-full px-3 py-2 hover:bg-cream sm:px-4">Track order</a>
+                <a href="#books" class="whitespace-nowrap rounded-full bg-ink px-4 py-2.5 text-white transition hover:bg-brand sm:px-5">Shop now</a>
+            </nav>
+        </div>
     </div>
 </header>
 
 <main>
-    {{-- 1. Banner: the offer from Admin > Settings, art made in Google Flow --}}
-    <section class="relative overflow-hidden bg-[#f7efd8] pt-24 md:pt-28" aria-label="Offer">
-        <div class="relative mx-auto grid w-[min(1280px,100%-2rem)] items-center gap-6 lg:min-h-[640px] lg:grid-cols-[1.1fr_.9fr]">
-            <div class="relative z-10 grid justify-items-start gap-6 py-6 lg:py-16">
-                <p class="inline-flex items-center gap-2 rounded-full bg-white/70 px-4 py-1.5 text-xs font-semibold uppercase tracking-[.18em] text-ink-soft" data-hero>
-                    <span class="size-1.5 rounded-full bg-brand"></span> Session 2026–27 · CBSE
+    {{-- 1. Banner: the deal, the price of the set and the countdown --}}
+    <section class="relative overflow-hidden bg-[#f7efd8] pt-28 pb-10 md:pt-36 lg:pb-0" aria-label="Offer">
+        <div class="relative mx-auto grid w-[min(1280px,100%-2rem)] items-center gap-10 lg:min-h-[680px] lg:grid-cols-[1.05fr_.95fr]">
+            <div class="relative z-10 grid justify-items-start gap-6 lg:py-16">
+                <p class="inline-flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[.18em]" data-hero>
+                    <span class="rounded-full bg-white/70 px-4 py-1.5 text-ink-soft">CBSE Class 10 · Boards 2027</span>
+                    <span class="flex items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-white"><span class="size-1.5 animate-pulse rounded-full bg-white"></span>Limited time deal</span>
                 </p>
 
-                @if ($offer)
-                    <h1 class="grid text-brand" data-hero-title>
-                        <span class="text-[clamp(4.2rem,12vw,9.5rem)] font-bold leading-[.86] tracking-[-.035em]">{{ $offer['headline'] }}</span>
-                        <span class="mt-2 text-[clamp(1.9rem,4.6vw,3.6rem)] font-medium leading-none tracking-[-.02em]">on all CBSE books</span>
-                    </h1>
+                <h1 class="font-display text-[clamp(3rem,7.4vw,6.2rem)] uppercase leading-[.88] tracking-[-.01em]" data-hero-title>
+                    Learn smart, <em class="normal-case text-brand">score big</em> in the boards
+                </h1>
+                <p class="max-w-[36rem] leading-relaxed text-ink-soft sm:text-lg" data-hero>
+                    Smart Scores is complete CBSE Class 10 study material for every subject, strictly updated as per the CBSE syllabus, with the
+                    <strong class="font-semibold text-ink">last 10 years' solved board papers</strong> in every book.
+                </p>
 
-                    {{-- Coupon ticket --}}
-                    <div class="flex items-stretch overflow-hidden rounded-2xl border-2 border-dashed border-brand/50 bg-white shadow-[0_18px_40px_-24px_rgba(200,16,46,.6)]" data-hero>
-                        <div class="grid content-center gap-0.5 px-5 py-3">
-                            <span class="text-[11px] font-semibold uppercase tracking-[.2em] text-ink-soft">Use coupon code</span>
-                            <span class="font-mono text-2xl font-bold tracking-[.12em] text-ink md:text-3xl" data-offer-code>{{ $offer['code'] }}</span>
+                {{-- Price of the set and the countdown --}}
+                <div class="grid w-full max-w-[34rem] gap-5 rounded-3xl bg-white p-5 shadow-[0_24px_50px_-28px_rgba(34,21,24,.45)] sm:p-6" data-hero>
+                    @if ($set)
+                        <div class="flex flex-wrap items-end justify-between gap-3">
+                            <div class="grid gap-1">
+                                <span class="text-xs font-semibold uppercase tracking-[.18em] text-ink-soft">Full set of {{ $set['count'] }} books</span>
+                                <span class="flex items-baseline gap-3">
+                                    <span class="text-4xl font-bold tracking-tight sm:text-5xl">₹{{ number_format($set['price']) }}</span>
+                                    <s class="text-lg text-ink-soft/70">₹{{ number_format($set['mrp']) }}</s>
+                                </span>
+                            </div>
+                            <span class="rounded-full bg-leaf/10 px-3 py-1.5 text-sm font-semibold text-leaf">You save ₹{{ number_format($saveAll) }}</span>
                         </div>
-                        <button type="button" class="flex items-center gap-2 border-l-2 border-dashed border-brand/40 bg-brand/5 px-5 text-sm font-semibold text-brand transition hover:bg-brand hover:text-white" data-copy="{{ $offer['code'] }}">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
-                            <span data-copy-label>Copy</span>
-                        </button>
+                    @endif
+                    <div class="grid gap-2">
+                        <p class="flex items-center gap-2 text-sm font-semibold text-brand">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+                            {{ $pct }}% off ends in
+                        </p>
+                        @include('cbse.partials.timer')
                     </div>
-                    <p class="-mt-2 text-sm text-ink-soft" data-hero>
-                        Apply it at checkout.{{ $offer['min'] ? ' On orders of ₹'.number_format($offer['min']).' or more.' : '' }}{{ $offer['ends'] ? ' Ends '.$offer['ends'].'.' : '' }}
-                    </p>
-                @else
-                    <h1 class="font-display text-[clamp(3rem,8vw,6.6rem)] uppercase leading-[.88] tracking-[-.01em]" data-hero-title>
-                        Every CBSE book, <em class="normal-case text-brand">Nursery</em> to Class&nbsp;10
-                    </h1>
-                    <p class="max-w-[34rem] text-lg leading-relaxed text-ink-soft" data-hero>
-                        {{ $count }} Shubhanga titles mapped to NCERT and NEP 2020. Pick your child's class, pay online, and we deliver to your home or school.
+                    <div class="grid gap-3 sm:grid-cols-[1fr_auto]">
+                        @if ($set)
+                            <button type="button" data-buy="{{ $set['slug'] }}" class="group flex items-center justify-center gap-3 rounded-full bg-brand py-4 pr-4 pl-7 font-semibold text-white shadow-[0_14px_30px_-12px_rgba(200,16,46,.6)] transition hover:bg-brand-deep active:scale-[.98]">
+                                Buy the full set
+                                <span class="grid size-8 place-items-center rounded-full bg-white/15 transition group-hover:translate-x-1">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                                </span>
+                            </button>
+                        @endif
+                        <a href="#books" class="flex items-center justify-center rounded-full border border-ink/15 px-6 py-4 font-semibold transition hover:border-ink">Single books</a>
+                    </div>
+                </div>
+
+                @if ($offer)
+                    <p class="flex flex-wrap items-center gap-2 text-sm text-ink-soft" data-hero>
+                        Extra {{ $offer['label'] }} with code
+                        <button type="button" class="rounded-lg border-2 border-dashed border-brand/50 bg-white px-3 py-1 font-mono font-bold tracking-[.1em] text-ink transition hover:border-brand" data-copy="{{ $offer['code'] }}">
+                            {{ $offer['code'] }} <span class="ml-1 font-body text-xs font-semibold tracking-normal text-brand" data-copy-label>Copy</span>
+                        </button>
                     </p>
                 @endif
 
-                <div class="flex flex-wrap items-center gap-3" data-hero>
-                    <a href="#books" class="group inline-flex items-center gap-3 rounded-full bg-brand py-4 pr-4 pl-7 font-semibold text-white shadow-[0_14px_30px_-12px_rgba(200,16,46,.6)] transition hover:bg-brand-deep">
-                        Shop by class
-                        <span class="grid size-8 place-items-center rounded-full bg-white/15 transition group-hover:translate-x-1">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                        </span>
-                    </a>
-                    <a href="{{ $wa }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white px-6 py-4 font-semibold transition hover:border-whatsapp hover:text-whatsapp">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg>
-                        Ask on WhatsApp
-                    </a>
-                </div>
-                <ul class="flex flex-wrap gap-x-7 gap-y-2 text-sm text-ink-soft" data-hero>
-                    <li class="flex items-center gap-2"><svg class="text-leaf" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>{{ $count }} titles, Nursery to Class 10</li>
-                    <li class="flex items-center gap-2"><svg class="text-leaf" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>UPI, cards and net banking</li>
+                <ul class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-soft" data-hero>
+                    @foreach (['10 years of solved board papers', 'Latest CBSE syllabus', 'Delivered to your door', 'UPI, cards and net banking'] as $point)
+                        <li class="flex items-center gap-2"><svg class="text-leaf" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>{{ $point }}</li>
+                    @endforeach
                 </ul>
             </div>
 
-            <div class="relative -mx-4 self-end lg:mx-0 lg:-mr-[6vw]" data-hero-art>
-                <img src="{{ asset('images/cbse/hero-books.webp') }}?v=3" alt="A stack of CBSE school books with a pencil and a ruler" width="730" height="900" fetchpriority="high"
-                     class="mx-auto w-full max-w-[560px] [mask-image:linear-gradient(90deg,transparent,#000_16%,#000_82%,transparent),linear-gradient(180deg,transparent,#000_12%,#000_88%,transparent)] [mask-composite:intersect] lg:max-w-none">
+            {{-- The covers, fanned out --}}
+            <div class="relative order-first mx-auto -mb-6 aspect-[10/8] w-full max-w-[460px] lg:order-none lg:mb-0 lg:aspect-[10/9] lg:max-w-none" data-hero-art aria-hidden="true">
+                <span class="absolute inset-[8%] rounded-full bg-white/60 blur-3xl"></span>
+                @foreach ($books->take(6)->values() as $i => $book)
+                    @php($n = min($count, 6))
+                    @php($offset = $i - ($n - 1) / 2)
+                    <span class="absolute top-[10%] left-1/2 w-[34%] hover:!z-20"
+                          style="transform: translateX(calc(-50% + {{ $offset * 36 }}%)) translateY({{ abs($offset) * 7 }}%) rotate({{ $offset * 7 }}deg); z-index: {{ 10 - (int) ceil(abs($offset)) }};">
+                        <img src="{{ $book['image'] }}" alt="" width="300" height="400" @if ($i < 3) fetchpriority="high" @else loading="lazy" @endif
+                             class="w-full rounded-md shadow-[0_30px_50px_-24px_rgba(34,21,24,.65)] transition-transform duration-500 [transition-timing-function:var(--ease-out)] hover:-translate-y-4" data-fan>
+                    </span>
+                @endforeach
+                <span class="absolute right-[2%] bottom-[4%] z-30 grid size-28 rotate-12 place-items-center rounded-full bg-brand text-center text-white shadow-xl sm:size-32" data-badge>
+                    <span class="leading-none"><span class="block text-4xl font-bold sm:text-5xl">{{ $pct }}%</span><span class="text-sm font-semibold uppercase tracking-[.2em]">off</span></span>
+                </span>
             </div>
         </div>
     </section>
@@ -112,7 +149,7 @@
     {{-- Stats --}}
     <section class="border-y border-ink/10 bg-white">
         <dl class="mx-auto grid w-[min(1280px,100%-2rem)] grid-cols-2 divide-ink/10 md:grid-cols-4 md:divide-x">
-            @foreach ([[$count, '', 'CBSE titles'], [1000, '+', 'partner schools'], [11, '', 'states we deliver to'], [5, '', 'day dispatch, or sooner']] as [$value, $suffix, $label])
+            @foreach ([[$count, '', 'books, every subject'], [10, '', "years' solved board papers"], [7, '', 'learning tools in each book'], [1000, '+', 'partner schools']] as [$value, $suffix, $label])
                 <div class="flex flex-col-reverse px-6 py-8 text-center">
                     <dt class="text-sm text-ink-soft">{{ $label }}</dt>
                     <dd class="font-display text-5xl"><span data-count="{{ $value }}">{{ $value }}</span>{{ $suffix }}</dd>
@@ -127,62 +164,57 @@
             <div class="flex flex-wrap items-end justify-between gap-6">
                 <div class="grid gap-4">
                     <p class="text-xs font-semibold uppercase tracking-[.22em] text-brand">The books</p>
-                    <h2 class="font-display text-[clamp(2.6rem,5.5vw,4.6rem)] uppercase leading-[.9]" data-reveal>Pick your <em class="normal-case">class</em></h2>
+                    <h2 class="font-display text-[clamp(2.6rem,5.5vw,4.6rem)] uppercase leading-[.9]" data-reveal>Every Class 10 <em class="normal-case">subject</em></h2>
                 </div>
-                <p class="max-w-sm text-ink-soft" data-reveal>Tap a class to see every book for it. Each one has a Buy now button that takes you straight to a short checkout.</p>
+                <p class="max-w-sm text-ink-soft" data-reveal>Buy one book or the full set. Each one has a Buy now button that takes you straight to a short checkout.</p>
             </div>
 
-            <div class="sticky top-18 z-30 -mx-4 mt-10 flex flex-col gap-3 bg-paper/95 px-4 py-3 backdrop-blur md:flex-row md:items-center">
-                <form role="search" class="relative shrink-0 md:w-72" data-search-form>
-                    <label for="book-search" class="sr-only">Search books</label>
-                    <svg class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-soft" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                    <input id="book-search" type="search" autocomplete="off" placeholder="Search a book or subject"
-                           class="w-full rounded-full border border-ink/15 bg-white py-2.5 pr-10 pl-11 text-sm outline-none transition placeholder:text-ink-soft/60 focus:border-ink focus:ring-4 focus:ring-ink/5 [&::-webkit-search-cancel-button]:hidden" data-search>
-                    <button type="button" class="absolute top-1/2 right-2 hidden size-7 -translate-y-1/2 place-items-center rounded-full text-ink-soft hover:bg-cream hover:text-ink" aria-label="Clear search" data-search-clear>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-                    </button>
-                </form>
-                <div class="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label="Choose a class" data-tabs>
-                    @foreach ($groups as $i => $group)
-                        <button type="button" role="tab" aria-selected="{{ $i === 1 ? 'true' : 'false' }}" data-tab="{{ $group['key'] }}"
-                                class="shrink-0 rounded-full border border-ink/12 px-5 py-2.5 text-sm font-semibold transition hover:border-ink aria-selected:border-ink aria-selected:bg-ink aria-selected:text-white">
-                            {{ $group['label'] }} <span class="ml-1 font-normal opacity-60">{{ $group['count'] }}</span>
-                        </button>
-                    @endforeach
+            {{-- The full set --}}
+            @if ($set)
+                <div class="mt-12 grid items-center gap-8 overflow-hidden rounded-3xl bg-ink p-6 text-white sm:p-10 lg:grid-cols-[1.1fr_.9fr]" data-reveal>
+                    <div class="grid content-start gap-5">
+                        <span class="flex w-fit items-center gap-2 rounded-full bg-brand px-3 py-1.5 text-xs font-semibold uppercase tracking-[.18em]"><span class="size-1.5 animate-pulse rounded-full bg-white"></span>Best value</span>
+                        <h3 class="font-display text-[clamp(2.2rem,4.4vw,3.6rem)] uppercase leading-[.9]">The complete <em class="normal-case text-brand-soft">set</em> of {{ $set['count'] }}</h3>
+                        <p class="max-w-md text-white/70">{{ $books->pluck('name')->map(fn ($n) => preg_replace('/\s*\(.*\)$/', '', $n))->join(', ', ' and ') }}. Everything your child needs for the boards, in one order.</p>
+                        <p class="flex flex-wrap items-baseline gap-3">
+                            <span class="text-5xl font-bold tracking-tight">₹{{ number_format($set['price']) }}</span>
+                            <s class="text-xl text-white/50">₹{{ number_format($set['mrp']) }}</s>
+                            <span class="rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-brand-soft">Save ₹{{ number_format($saveAll) }}</span>
+                        </p>
+                        <div class="grid gap-2">
+                            <span class="text-sm text-white/60">Offer ends in</span>
+                            @include('cbse.partials.timer', ['dark' => true])
+                        </div>
+                        <button type="button" data-buy="{{ $set['slug'] }}" class="mt-1 w-full rounded-full bg-brand px-8 py-4 font-semibold text-white transition hover:bg-white hover:text-brand active:scale-[.98] sm:w-fit">Buy the full set · ₹{{ number_format($set['price']) }}</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3 sm:gap-4">
+                        @foreach ($books->take(6) as $book)
+                            <img src="{{ $book['image'] }}" alt="{{ $book['name'] }}" loading="lazy" width="200" height="267" class="aspect-[3/4] w-full rounded-sm object-cover shadow-[0_18px_30px_-16px_rgba(0,0,0,.7)]">
+                        @endforeach
+                    </div>
                 </div>
-            </div>
+            @endif
 
-            <p class="mt-6 hidden text-sm text-ink-soft" role="status" data-search-status></p>
-            <div class="mt-16 hidden justify-items-center gap-3 text-center" data-search-empty>
-                <p class="font-display text-3xl">No book found</p>
-                <p class="max-w-sm text-ink-soft">Try a subject like Maths or English, or ask us on WhatsApp and we will help you find it.</p>
-            </div>
-
-            <div class="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-grid>
+            <div class="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3" data-grid>
                 @foreach ($books as $book)
-                    @php($off = $book['mrp'] > $book['price'] ? round(100 - $book['price'] / $book['mrp'] * 100) : 0)
-                    <article class="group grid content-start gap-3" data-book data-group="{{ $book['group'] }}" data-text="{{ Str::lower($book['series'].' '.$book['title'].' '.$book['subject'].' '.$book['subject_filter'].' '.$book['type'].' '.$book['class_label']) }}" @if ($book['group'] !== ($groups[1]['key'] ?? '')) hidden @endif>
-                        <div class="relative overflow-hidden rounded-lg bg-cream p-[10%] transition duration-500 group-hover:bg-sand">
-                            @if ($book['cover_pending'])
-                                <div class="flex aspect-[3/4] flex-col justify-between rounded-sm bg-gradient-to-b from-brand to-brand-deep p-4 text-white shadow-[0_18px_30px_-16px_rgba(34,21,24,.5)]">
-                                    <span class="text-[10px] font-semibold uppercase tracking-[.2em] text-white/70">{{ $book['series'] }}</span>
-                                    <span class="font-display text-2xl leading-none">{{ $book['subject'] ?: $book['title'] }}</span>
-                                    <span class="text-[10px] uppercase tracking-[.2em] text-white/60">{{ $book['class_label'] }}</span>
-                                </div>
-                            @else
-                                <img src="{{ $book['image'] }}" alt="{{ $book['name'] }}, {{ $book['class_label'] }}" loading="lazy" width="300" height="400"
-                                     class="aspect-[3/4] w-full rounded-sm object-cover shadow-[0_18px_30px_-16px_rgba(34,21,24,.5)] transition duration-500 [transition-timing-function:var(--ease-out)] group-hover:-translate-y-1.5 group-hover:-rotate-1">
-                            @endif
-                            @if ($off >= 5)
-                                <span class="absolute top-3 left-3 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-brand">{{ $off }}% off</span>
+                    @php($off = $book['mrp'] > $book['price'] ? (int) round(100 - $book['price'] / $book['mrp'] * 100) : 0)
+                    <article class="group grid content-start gap-3" data-book>
+                        <div class="relative overflow-hidden rounded-2xl bg-cream p-[9%] transition duration-500 group-hover:bg-sand">
+                            <img src="{{ $book['image'] }}" alt="{{ $book['name'] }}, Smart Scores CBSE Class 10" loading="lazy" width="300" height="400"
+                                 class="aspect-[3/4] w-full rounded-sm object-cover shadow-[0_18px_30px_-16px_rgba(34,21,24,.5)] transition duration-500 [transition-timing-function:var(--ease-out)] group-hover:-translate-y-1.5 group-hover:-rotate-1">
+                            @if ($off >= 1)
+                                <span class="absolute top-3 left-3 rounded-full bg-brand px-2.5 py-1 text-[11px] font-bold text-white">{{ $off }}% off</span>
                             @endif
                         </div>
                         <div class="grid gap-1">
-                            <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-ink-soft">{{ $book['series'] }} · {{ $book['class_label'] }}</p>
-                            <h3 class="line-clamp-2 min-h-[2.6em] font-semibold leading-snug">{{ $book['series'] === $book['title'] ? ($book['subject'] ?: $book['title']) : trim($book['title'].' '.$book['subject']) }}</h3>
-                            <p class="flex items-baseline gap-2">
-                                <span class="text-lg font-bold">₹{{ number_format($book['price']) }}</span>
-                                @if ($off)<s class="text-sm text-ink-soft/70">₹{{ number_format($book['mrp']) }}</s>@endif
+                            <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-ink-soft">{{ $book['class_label'] }} · CBSE</p>
+                            <h3 class="line-clamp-2 min-h-[2.6em] font-semibold leading-snug sm:text-lg">{{ $book['name'] }}</h3>
+                            <p class="flex flex-wrap items-baseline gap-x-2">
+                                <span class="text-xl font-bold">₹{{ number_format($book['price']) }}</span>
+                                @if ($off)
+                                    <s class="text-sm text-ink-soft/70">₹{{ number_format($book['mrp']) }}</s>
+                                    <span class="text-xs font-semibold text-leaf">Save ₹{{ number_format($book['mrp'] - $book['price']) }}</span>
+                                @endif
                             </p>
                         </div>
                         @if ($book['stock'] > 0)
@@ -194,28 +226,68 @@
                     </article>
                 @endforeach
             </div>
+            @if ($books->isEmpty())
+                <div class="mt-16 grid justify-items-center gap-3 text-center">
+                    <p class="font-display text-3xl">Back in stock soon</p>
+                    <p class="max-w-sm text-ink-soft">Message us on WhatsApp and we will keep a set for you.</p>
+                </div>
+            @endif
         </div>
     </section>
 
-    {{-- 3. Schools and benefits --}}
-    <section id="schools" class="relative overflow-hidden bg-brand-deep py-20 text-white md:py-28">
-        <div class="mx-auto grid w-[min(1280px,100%-2rem)] gap-14 lg:grid-cols-[.9fr_1.1fr]">
+    {{-- 3. What is inside: the Scholar's Success Kit --}}
+    <section class="bg-cream py-20 md:py-28">
+        <div class="mx-auto grid w-[min(1280px,100%-2rem)] gap-12 lg:grid-cols-[.85fr_1.15fr]">
             <div class="grid content-start gap-6">
-                <p class="text-xs font-semibold uppercase tracking-[.22em] text-brand-soft">Schools that use Shubhanga</p>
-                <h2 class="font-display text-[clamp(2.6rem,5.5vw,4.6rem)] uppercase leading-[.9]" data-reveal>Chosen by <em class="normal-case text-brand-soft">1000+</em> schools</h2>
-                <p class="max-w-md text-white/70" data-reveal>Principals and teachers pick our CBSE series because children understand it on their own, and parents can follow along at home.</p>
-                <a href="{{ $main }}/forms/specimen-copy" class="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-white px-6 py-3.5 font-semibold text-brand-deep transition hover:bg-brand-soft">Teacher? Get a free specimen copy</a>
+                <p class="text-xs font-semibold uppercase tracking-[.22em] text-brand">Inside every book</p>
+                <h2 class="font-display text-[clamp(2.6rem,5.5vw,4.6rem)] uppercase leading-[.9]" data-reveal>The scholar's <em class="normal-case text-brand">success</em> kit</h2>
+                <div class="grid gap-3 rounded-3xl bg-brand p-7 text-white" data-reveal>
+                    <span class="font-display text-7xl leading-none">10</span>
+                    <p class="text-xl font-semibold leading-snug">years of solved CBSE board question papers, in every book</p>
+                    <p class="text-sm text-white/75">Practise with the real papers, see how answers are marked, and walk into the exam knowing what to expect.</p>
+                </div>
             </div>
-
-            <ol class="grid gap-px overflow-hidden rounded-2xl bg-white/10 sm:grid-cols-2" data-benefits>
-                @foreach ($benefits as $i => [$heading, $text])
-                    <li class="grid content-start gap-3 bg-brand-deep p-7" data-benefit>
-                        <span class="font-display text-5xl text-brand-soft">0{{ $i + 1 }}</span>
+            <ol class="grid gap-px overflow-hidden rounded-3xl bg-ink/10 sm:grid-cols-2" data-benefits>
+                @foreach ($kit as $i => [$heading, $text])
+                    <li class="grid content-start gap-2 bg-white p-6 @if ($loop->last) sm:col-span-2 @endif" data-benefit>
+                        <span class="font-display text-4xl text-brand">0{{ $i + 1 }}</span>
                         <h3 class="text-lg font-semibold">{{ $heading }}</h3>
-                        <p class="text-sm leading-relaxed text-white/70">{{ $text }}</p>
+                        <p class="text-sm leading-relaxed text-ink-soft">{{ $text }}</p>
                     </li>
                 @endforeach
             </ol>
+        </div>
+    </section>
+
+    {{-- 4. For parents and for students --}}
+    <section class="py-20 md:py-28">
+        <div class="mx-auto grid w-[min(1280px,100%-2rem)] gap-5 md:grid-cols-2">
+            @foreach ([
+                ['For parents', 'Everything your child needs for the Class 10 boards', 'One trusted, syllabus-aligned set for every subject, so you are not hunting for guides chapter by chapter.'],
+                ['For students', 'Revise faster. Practise smarter. Score big.', 'Concept boosters, quick revision tools, visual practice sheets and board-style tests, with 10 years of solved papers to finish.'],
+            ] as [$eyebrow, $heading, $text])
+                <div class="grid content-start gap-4 rounded-3xl border border-ink/10 p-8 md:p-10" data-reveal>
+                    <p class="text-xs font-semibold uppercase tracking-[.22em] text-brand">{{ $eyebrow }}</p>
+                    <h3 class="font-display text-[clamp(2rem,3.4vw,2.8rem)] leading-[1]">{{ $heading }}</h3>
+                    <p class="text-ink-soft">{{ $text }}</p>
+                    <a href="#books" class="mt-2 w-fit font-semibold text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand">See the books</a>
+                </div>
+            @endforeach
+        </div>
+    </section>
+
+    {{-- 5. Schools, tuition centres and dealers --}}
+    <section id="schools" class="relative overflow-hidden bg-brand-deep py-20 text-white md:py-28">
+        <div class="mx-auto grid w-[min(1280px,100%-2rem)] gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
+            <div class="grid content-start gap-6">
+                <p class="text-xs font-semibold uppercase tracking-[.22em] text-brand-soft">Schools, tuition centres and dealers</p>
+                <h2 class="font-display text-[clamp(2.6rem,5.5vw,4.6rem)] uppercase leading-[.9]" data-reveal>Special pricing on <em class="normal-case text-brand-soft">bulk</em> orders</h2>
+                <p class="max-w-xl text-white/70" data-reveal>Equip your Class 10 students for the 2027 boards. Smart Scores follows the CBSE syllabus subject by subject, with solved board papers, tests and competency-based questions built in. Ask for sample copies.</p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <a href="{{ $waBulk }}" target="_blank" rel="noopener" class="rounded-full bg-white px-6 py-3.5 font-semibold text-brand-deep transition hover:bg-brand-soft">Bulk order on WhatsApp</a>
+                <a href="{{ $main }}/specimen-copy" class="rounded-full border border-white/30 px-6 py-3.5 font-semibold transition hover:border-white">Request a sample copy</a>
+            </div>
         </div>
 
         {{-- School logos, scrolling --}}
@@ -228,10 +300,10 @@
         </div>
     </section>
 
-    {{-- 4. Testimonials --}}
+    {{-- 6. Testimonials --}}
     @if ($stories->isNotEmpty())
         {{-- One row that slides by itself. The set repeats until it is wider than any screen, then runs twice for a seamless loop. --}}
-        @php($set = collect(array_fill(0, (int) ceil(6 / $stories->count()), $stories->all()))->flatten(1))
+        @php($storyRow = collect(array_fill(0, (int) ceil(6 / $stories->count()), $stories->all()))->flatten(1))
         <section class="overflow-clip bg-cream py-20 md:py-28">
             <div class="mx-auto flex w-[min(1280px,100%-2rem)] flex-wrap items-end justify-between gap-6">
                 <div class="grid gap-4">
@@ -243,7 +315,7 @@
 
             <div class="mt-12 [mask-image:linear-gradient(90deg,transparent,#000_6%,#000_94%,transparent)]" data-stories>
                 <div class="flex w-max animate-stories gap-5 hover:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-reduce:animate-none">
-                    @foreach ([$set, $set] as $copy => $list)
+                    @foreach ([$storyRow, $storyRow] as $copy => $list)
                         @foreach ($list as $story)
                             <figure class="grid w-[min(26rem,82vw)] shrink-0 content-between gap-8 rounded-2xl bg-white p-8 md:p-10" @if ($copy) aria-hidden="true" @endif>
                                 <svg class="text-brand" width="34" height="26" viewBox="0 0 34 26" aria-hidden="true"><path d="M0 26V15C0 6.7 4.4 1.7 13.2 0l1.6 3.6C10 5 7.7 7.9 7.4 12H14v14H0Zm19 0V15c0-8.3 4.4-13.3 13.2-15l1.6 3.6C29 5 26.7 7.9 26.4 12H33v14H19Z" fill="currentColor"/></svg>
@@ -263,11 +335,14 @@
     {{-- Closing call --}}
     <section class="py-20 text-center md:py-28">
         <div class="mx-auto grid w-[min(860px,100%-2rem)] justify-items-center gap-6">
-            <h2 class="font-display text-[clamp(2.6rem,6vw,5rem)] uppercase leading-[.9]" data-reveal>Get the whole <em class="normal-case text-brand">set</em> before school starts</h2>
-            <p class="max-w-lg text-ink-soft">Need books for a full class or a whole school? Message us and our order desk will send a quote.</p>
+            <p class="flex items-center gap-2 rounded-full bg-brand/10 px-4 py-1.5 text-sm font-semibold text-brand"><span class="size-1.5 animate-pulse rounded-full bg-brand"></span>{{ $pct }}% off ends soon</p>
+            <h2 class="font-display text-[clamp(2.6rem,6vw,5rem)] uppercase leading-[.9]" data-reveal>Grab the <em class="normal-case text-brand">deal</em> before it ends</h2>
+            @include('cbse.partials.timer')
             <div class="flex flex-wrap justify-center gap-3">
-                <a href="#books" class="rounded-full bg-brand px-7 py-4 font-semibold text-white transition hover:bg-brand-deep">Shop by class</a>
-                <a href="{{ $wa }}" target="_blank" rel="noopener" class="rounded-full border border-ink/15 px-7 py-4 font-semibold transition hover:border-ink">Bulk order on WhatsApp</a>
+                @if ($set)
+                    <button type="button" data-buy="{{ $set['slug'] }}" class="rounded-full bg-brand px-7 py-4 font-semibold text-white transition hover:bg-brand-deep">Buy the full set · ₹{{ number_format($set['price']) }}</button>
+                @endif
+                <a href="#books" class="rounded-full border border-ink/15 px-7 py-4 font-semibold transition hover:border-ink">Single books</a>
             </div>
         </div>
     </section>
@@ -277,19 +352,22 @@
     <div class="mx-auto flex w-[min(1280px,100%-2rem)] flex-wrap items-center justify-between gap-4">
         <p>© {{ date('Y') }} {{ config('site.full_name') }}, Hyderabad</p>
         <nav class="flex flex-wrap gap-x-6 gap-y-2">
-            <a href="{{ $main }}" class="hover:text-ink">shubhanga.co.in</a>
-            <a href="{{ $main }}/track-order" class="hover:text-ink">Track order</a>
-            <a href="{{ $main }}/policies/shipping-policy" class="hover:text-ink">Shipping</a>
-            <a href="{{ $main }}/policies/refund-policy" class="hover:text-ink">Returns</a>
+            <a href="{{ $main }}" class="hover:text-ink">{{ config('site.domain') }}</a>
+            <a href="{{ route('orders.track') }}" class="hover:text-ink">Track order</a>
+            <a href="{{ route('policy', 'shipping-policy') }}" class="hover:text-ink">Shipping</a>
+            <a href="{{ route('policy', 'refund-policy') }}" class="hover:text-ink">Returns</a>
             <a href="mailto:{{ config('site.contact.order_email') }}" class="hover:text-ink">{{ config('site.contact.order_email') }}</a>
         </nav>
     </div>
 </footer>
 
 {{-- Floating buttons --}}
-<a href="#books" class="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 translate-y-24 items-center gap-2 rounded-full bg-ink py-3.5 pr-3.5 pl-6 font-semibold text-white opacity-0 shadow-[0_18px_40px_-14px_rgba(34,21,24,.6)] transition duration-500 [transition-timing-function:var(--ease-out)] data-[on]:translate-y-0 data-[on]:opacity-100 md:left-6 md:translate-x-0" data-float-buy>
-    Buy now
-    <span class="grid size-8 place-items-center rounded-full bg-brand"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12L6 6Zm0 0L5 3H2M9 20h.01M18 20h.01"/></svg></span>
+<a href="#books" class="fixed bottom-5 left-5 z-40 flex translate-y-24 items-center gap-3 rounded-full bg-ink py-2.5 pr-2.5 pl-5 font-semibold text-white opacity-0 shadow-[0_18px_40px_-14px_rgba(34,21,24,.6)] transition duration-500 [transition-timing-function:var(--ease-out)] data-[on]:translate-y-0 data-[on]:opacity-100 md:left-6" data-float-buy>
+    <span class="grid leading-tight">
+        <span>Buy now</span>
+        <span class="font-mono text-[11px] font-normal tabular-nums text-white/70" data-deal-text>1d 14h 00m 00s</span>
+    </span>
+    <span class="grid size-9 place-items-center rounded-full bg-brand"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12L6 6Zm0 0L5 3H2M9 20h.01M18 20h.01"/></svg></span>
 </a>
 
 <a href="{{ $wa }}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp"
@@ -306,6 +384,6 @@
     @include('cbse.partials.checkout')
 </dialog>
 
-<script type="application/json" data-books>{!! \App\Http\Controllers\CbseController::checkoutJson($books) !!}</script>
+<script type="application/json" data-books>{!! \App\Http\Controllers\CbseController::checkoutJson([...$books, $set]) !!}</script>
 </body>
 </html>

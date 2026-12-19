@@ -6,7 +6,6 @@ use App\Models\Book;
 use App\Models\Content;
 use App\Models\Coupon;
 use App\Support\Cart;
-use App\Support\Catalog;
 use App\Support\Razorpay;
 use App\Support\Shipping;
 use Illuminate\Contracts\View\View;
@@ -14,32 +13,37 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * The CBSE ad landing page (cbse.shubhanga.co.in): every CBSE book on one
- * page with a short checkout. Orders go into the same store as the main site.
+ * The CBSE ad landing page (cbse.shubhanga.co.in): the Smart Scores Class 10
+ * books, one at a time or as the full set, with a short checkout. Orders go
+ * into the same store as the main site.
  */
 class CbseController extends Controller
 {
-    /** Tabs on the page, in school order. Pre-primary groups the early years. */
-    private const GROUPS = [
-        'pre' => ['Pre-primary', ['Play Group', 'Nursery', 'PP1', 'PP2']],
-        '1' => ['Class 1', ['1']], '2' => ['Class 2', ['2']], '3' => ['Class 3', ['3']],
-        '4' => ['Class 4', ['4']], '5' => ['Class 5', ['5']], '6' => ['Class 6', ['6']],
-        '7' => ['Class 7', ['7']], '8' => ['Class 8', ['8']], '9' => ['Class 9', ['9']],
-        '10' => ['Class 10', ['10']],
+    /** The class the page sells. */
+    public const GRADE = '10';
+
+    /** The checkout's name for "all the books on the page, one of each". */
+    public const SET = 'class-10-full-set';
+
+    /** Word in the subject => cover sent for the ads (public/images/cbse/class10). */
+    private const COVERS = [
+        'English' => 'english', 'Math' => 'mathematics', 'Physics' => 'science-part-1',
+        'Biology' => 'biology', 'Social' => 'social-science', 'Hindi' => 'hindi',
+    ];
+
+    /** Short names for the cards, in the same words as the ads. */
+    private const NAMES = [
+        'English' => 'English (Language and Literature)', 'Math' => 'Mathematics', 'Physics' => 'Science Part 1',
+        'Biology' => 'Biology (Science Part 2)', 'Social' => 'Social Science', 'Hindi' => 'Hindi (Sparsh)',
     ];
 
     public function show(): View
     {
         $books = $this->books();
 
-        $groups = collect(self::GROUPS)
-            ->map(fn ($group, $key) => ['key' => (string) $key, 'label' => $group[0], 'count' => $books->where('group', (string) $key)->count()])
-            ->filter(fn ($group) => $group['count'] > 0)
-            ->values();
-
         return view('cbse.landing', [
             'books' => $books,
-            'groups' => $groups,
+            'set' => $this->set($books),
             'offer' => $this->offer(),
             'online' => Razorpay::enabled(),
             'states' => CheckoutController::STATES,
@@ -49,13 +53,14 @@ class CbseController extends Controller
     }
 
     /**
-     * Checkout for one book on its own page. Phones open this instead of the
-     * popup, which cannot scroll well on a small screen. Same form, same
-     * quote and order routes, so the flow is the same as on the landing page.
+     * Checkout for one book, or the set, on its own page. Phones open this
+     * instead of the popup, which cannot scroll well on a small screen. Same
+     * form, same quote and order routes, so the flow is the same.
      */
     public function checkout(Request $request, string $slug): View
     {
-        $book = $this->books()->firstWhere('slug', $slug);
+        $books = $this->books();
+        $book = $slug === self::SET ? $this->set($books) : $books->firstWhere('slug', $slug);
         abort_unless($book, 404);
 
         return view('cbse.checkout', [
@@ -77,34 +82,61 @@ class CbseController extends Controller
     }
 
     /**
-     * Every CBSE book on sale, with its class tab and display name.
+     * The Smart Scores CBSE Class 10 books on sale, with the ad covers and names.
      *
      * @return \Illuminate\Support\Collection<int, array<string, mixed>>
      */
     private function books()
     {
-        $groupOf = [];
-        foreach (self::GROUPS as $key => [, $classes]) {
-            foreach ($classes as $class) {
-                $groupOf[$class] = $key;
-            }
-        }
-
         return Book::active()
             ->whereJsonContains('boards', 'CBSE')
+            ->where('class', self::GRADE)
+            ->where('series', 'Smart Scores')
             ->whereNull('bundle')
             ->orderBy('sort_order')->orderBy('id')
             ->get()
-            ->map(function (Book $book) use ($groupOf) {
+            ->map(function (Book $book) {
                 $row = $book->toCatalogArray();
-                $row['group'] = (string) ($groupOf[$book->class] ?? 'pre');
-                $row['class_label'] = is_numeric($book->class) ? 'Class '.$book->class : Catalog::classLabel((string) $book->class);
-                $row['name'] = $book->series === $book->title
-                    ? trim($book->title.' '.$book->subject)
-                    : trim($book->series.' '.$book->title.' '.$book->subject);
+                $row['class_label'] = 'Class '.$book->class;
+                $row['name'] = $book->subject ?: $book->title;
+                foreach (self::COVERS as $word => $file) {
+                    if (stripos((string) $book->subject, $word) !== false) {
+                        $row['image'] = asset('images/cbse/class10/'.$file.'.webp');
+                        $row['cover_pending'] = false;
+                        $row['name'] = self::NAMES[$word];
+                        break;
+                    }
+                }
 
                 return $row;
             });
+    }
+
+    /**
+     * One of each book, sold together. Null while any book is missing or
+     * out of stock, so the set is never sold short.
+     *
+     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $books
+     */
+    private function set($books): ?array
+    {
+        if ($books->count() < 2 || $books->contains(fn ($b) => $b['stock'] < 1)) {
+            return null;
+        }
+
+        return [
+            'slug' => self::SET,
+            'series' => 'Smart Scores',
+            'title' => 'Smart Scores',
+            'subject' => 'Complete Class 10 set',
+            'name' => 'Complete Class 10 set ('.$books->count().' books)',
+            'class_label' => 'Class '.self::GRADE,
+            'price' => $books->sum('price'),
+            'mrp' => $books->sum('mrp'),
+            'stock' => $books->min('stock'),
+            'image' => asset('images/cbse/class10/full-set.webp'),
+            'count' => $books->count(),
+        ];
     }
 
     /**
@@ -114,8 +146,8 @@ class CbseController extends Controller
      */
     public static function checkoutJson(iterable $books): string
     {
-        return json_encode(collect($books)->mapWithKeys(fn ($b) => [$b['slug'] => [
-            'name' => $b['series'] === $b['title'] ? ($b['subject'] ?: $b['title']) : trim($b['title'].' '.$b['subject']),
+        return json_encode(collect($books)->filter()->mapWithKeys(fn ($b) => [$b['slug'] => [
+            'name' => $b['name'],
             'meta' => $b['series'].' · '.$b['class_label'],
             'price' => $b['price'],
             'image' => $b['image'],
@@ -291,7 +323,13 @@ class CbseController extends Controller
     private function fillCart(string $slug, int $qty, ?string $code): ?string
     {
         Cart::clear();
-        Cart::set($slug, $qty);
+        if ($slug === self::SET) {
+            foreach ($this->books() as $book) {
+                Cart::set($book['slug'], $qty);
+            }
+        } else {
+            Cart::set($slug, $qty);
+        }
         session()->forget('coupon');
         session(['no_offers' => true]);
 
