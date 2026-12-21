@@ -45,7 +45,7 @@
     {{-- 1. Banner: the deal, the price of the set and the countdown --}}
     <section class="relative overflow-hidden bg-[#f7efd8] pt-[6.25rem] lg:flex lg:min-h-svh lg:items-center lg:pt-[7rem] lg:pb-12" aria-label="Offer" data-slides>
         {{-- Banners made in Flow fill the hero and take turns; the offer sits on their empty left side --}}
-        <div class="relative aspect-[16/10] lg:absolute lg:inset-y-0 lg:right-0 lg:left-[28%] lg:aspect-auto" data-hero-art>
+        <div class="relative aspect-[16/10] touch-pan-y lg:absolute lg:inset-y-0 lg:right-0 lg:left-[28%] lg:aspect-auto" data-hero-art>
             @foreach ($slides as $i => [$file, $alt])
                 <img src="{{ asset('images/cbse/banners/'.$file.'-1280.webp') }}" srcset="{{ asset('images/cbse/banners/'.$file.'-1280.webp') }} 1280w, {{ asset('images/cbse/banners/'.$file.'-1920.webp') }} 1920w"
                      sizes="100vw" alt="{{ $alt }}" width="1920" height="1080" @if ($i === 0) fetchpriority="high" @else loading="lazy" @endif
@@ -186,7 +186,7 @@
                 </div>
             @endif
 
-            <div class="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3" data-grid>
+            <div class="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-5 xl:grid-cols-6" data-grid>
                 @foreach ($books as $book)
                     @include('cbse.partials.book-card')
                 @endforeach

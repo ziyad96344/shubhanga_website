@@ -76,8 +76,22 @@ function slides() {
         show(Number(dot.dataset.dot));
         start();
     }));
-    root.addEventListener('pointerenter', stop);
-    root.addEventListener('pointerleave', start);
+    root.addEventListener('pointerenter', (event) => event.pointerType === 'mouse' && stop());
+    root.addEventListener('pointerleave', (event) => event.pointerType === 'mouse' && start());
+
+    // Phones: swipe the banner left or right to change it.
+    const art = $('[data-hero-art]', root);
+    let from = null;
+    art.addEventListener('touchstart', (event) => (from = { x: event.touches[0].clientX, y: event.touches[0].clientY }), { passive: true });
+    art.addEventListener('touchend', (event) => {
+        if (!from) return;
+        const dx = event.changedTouches[0].clientX - from.x;
+        const dy = event.changedTouches[0].clientY - from.y;
+        from = null;
+        if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+        show(current + (dx < 0 ? 1 : -1));
+        start();
+    });
     document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
     start();
 }

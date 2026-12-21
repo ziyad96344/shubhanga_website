@@ -197,7 +197,7 @@
                     </a>
                 @endif
             </div>
-            <div class="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 {{ $isSet ? 'lg:grid-cols-3' : 'lg:grid-cols-5' }}">
+            <div class="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:grid-cols-3 {{ $isSet ? 'xl:grid-cols-6' : 'xl:grid-cols-5' }}">
                 @foreach ($others as $book)
                     @include('cbse.partials.book-card')
                 @endforeach
