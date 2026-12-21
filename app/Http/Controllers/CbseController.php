@@ -376,14 +376,23 @@ class CbseController extends Controller
     }
 
     /**
-     * One of each book, sold together. Null while any book is missing or
-     * out of stock, so the set is never sold short.
+     * One of each book, sold together as a combo. This is a real `bundle`
+     * book with its own price (20% off the total MRP, a better deal than
+     * the single books at 15%), so the checkout charges exactly the price
+     * shown here. Its stock is the scarcest book in it. Null while the
+     * bundle is missing or any book in it is out of stock, so the set is
+     * never sold short.
      *
      * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $books
      */
     private function set($books): ?array
     {
         if ($books->count() < 2 || $books->contains(fn ($b) => $b['stock'] < 1)) {
+            return null;
+        }
+
+        $bundle = Book::active()->whereNotNull('bundle')->where('slug', self::SET)->first();
+        if (! $bundle || $bundle->available() < 1) {
             return null;
         }
 
@@ -394,9 +403,9 @@ class CbseController extends Controller
             'subject' => 'Complete Class 10 set',
             'name' => 'Complete Class 10 set ('.$books->count().' books)',
             'class_label' => 'Class '.self::GRADE,
-            'price' => $books->sum('price'),
-            'mrp' => $books->sum('mrp'),
-            'stock' => $books->min('stock'),
+            'price' => $bundle->currentPrice(),
+            'mrp' => (int) $bundle->mrp,
+            'stock' => $bundle->available(),
             'image' => asset('images/cbse/class10/full-set.webp'),
             'count' => $books->count(),
         ];
@@ -593,12 +602,11 @@ class CbseController extends Controller
     private function fillCart(array $items, ?string $code): ?string
     {
         Cart::clear();
-        $books = $this->books();
+        // The set is its own bundle line, charged at the set price; single
+        // books are their own lines. Both go into the cart as they are.
         $wanted = [];
         foreach ($items as $slug => $qty) {
-            foreach ($slug === self::SET ? $books->pluck('slug') : [$slug] as $one) {
-                $wanted[$one] = min(Cart::MAX_QTY, ($wanted[$one] ?? 0) + (int) $qty);
-            }
+            $wanted[$slug] = min(Cart::MAX_QTY, ($wanted[$slug] ?? 0) + (int) $qty);
         }
         foreach ($wanted as $slug => $qty) {
             Cart::set($slug, $qty);
