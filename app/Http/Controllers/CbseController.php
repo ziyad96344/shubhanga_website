@@ -63,6 +63,51 @@ class CbseController extends Controller
     }
 
     /**
+     * A page for one book, or the set: its photos (for the set, all the
+     * books together first, then each one), price, Buy now and Add to cart,
+     * what is inside, and its reviews.
+     */
+    public function book(string $slug): View
+    {
+        $books = $this->books();
+        $set = $this->set($books);
+        $isSet = $slug === self::SET;
+        $item = $isSet ? $set : $books->firstWhere('slug', $slug);
+        abort_unless($item, 404);
+
+        if ($isSet) {
+            $photos = [['src' => $set['image'], 'alt' => 'All '.$set['count'].' Smart Scores CBSE Class 10 books together']];
+            foreach ($books as $b) {
+                $photos[] = ['src' => $b['image'], 'alt' => $b['name'].', Smart Scores CBSE Class 10', 'caption' => $b['name']];
+            }
+        } else {
+            $photos = [['src' => $item['image'], 'alt' => $item['name'].', Smart Scores CBSE Class 10']];
+            foreach (Book::find($item['id'])?->images ?? [] as $image) {
+                $photos[] = ['src' => $image->path, 'alt' => $item['name'].', inside pages'];
+            }
+        }
+        $pct = $set && $set['mrp'] ? (int) round(100 - $set['price'] / $set['mrp'] * 100) : 0;
+
+        return view('cbse.book', [
+            'item' => $item,
+            'isSet' => $isSet,
+            'photos' => $photos,
+            'books' => $books,
+            'set' => $set,
+            'others' => $books->where('slug', '!=', $slug)->values(),
+            'reviews' => $this->reviews($isSet ? $books : collect([$item])),
+            'reviewBook' => $isSet ? 0 : $item['id'],
+            'cart' => $this->cartLines($books, $set),
+            'offer' => $this->offer(),
+            'online' => Razorpay::enabled(),
+            'states' => CheckoutController::STATES,
+            'home' => $this->home(),
+            'pct' => $pct,
+            'wa' => 'https://wa.me/'.$this->whatsapp().'?text='.rawurlencode('Hi, I want to order '.($isSet ? 'the complete Smart Scores CBSE Class 10 set' : 'Smart Scores CBSE Class 10 '.$item['name']).'.'),
+        ]);
+    }
+
+    /**
      * Checkout for one book, or the set, on its own page. Phones open this
      * instead of the popup, which cannot scroll well on a small screen. Same
      * form, same quote and order routes, so the flow is the same.
@@ -160,7 +205,7 @@ class CbseController extends Controller
     {
         // A field people cannot see: anything typed in it came from a bot.
         if (filled($request->input('website'))) {
-            return redirect()->to($this->home().'#reviews')->with('review_sent', true);
+            return redirect()->to($this->back().'#reviews')->with('review_sent', true);
         }
 
         FieldRules::tidy($request, ['review_name' => 'name']);
@@ -192,7 +237,7 @@ class CbseController extends Controller
             'ip' => $request->ip(),
         ]);
 
-        return redirect()->to($this->home().'#reviews')->with('review_sent', true);
+        return redirect()->to($this->back().'#reviews')->with('review_sent', true);
     }
 
     /**
@@ -281,6 +326,14 @@ class CbseController extends Controller
         }
 
         return $lines;
+    }
+
+    /** The page the review form was sent from (the landing page or a book page), without its #part. */
+    private function back(): string
+    {
+        $previous = strtok(url()->previous(), '#');
+
+        return parse_url($previous, PHP_URL_HOST) === request()->getHost() ? $previous : $this->home();
     }
 
     /** The landing page on whichever host the visitor is using. */

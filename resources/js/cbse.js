@@ -21,6 +21,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const lenis = initSmoothScroll();
     anchors(lenis);
+    // A book page: no banner or floating bar, just the photos and the shop.
+    if ($('[data-book-page]')) {
+        deal();
+        gallery();
+        checkout(lenis);
+        reviews(lenis);
+        return;
+    }
     bar();
     deal();
     slides();
@@ -111,6 +119,50 @@ function trackForm(form) {
             bad[0].focus();
         }
     });
+}
+
+/**
+ * Book page photos: a strip that swipes on phones, with arrows, a counter,
+ * a caption (the set names each book) and thumbnails that follow along.
+ */
+function gallery() {
+    const root = $('[data-gallery]');
+    if (!root) return;
+    const track = $('[data-gallery-track]', root);
+    const slides = $$('[data-gallery-slide]', root);
+    const thumbs = $$('[data-gallery-thumb]', root);
+    const count = $('[data-gallery-count]', root);
+    const caption = $('[data-gallery-caption]', root);
+    const steps = $$('[data-gallery-step]', root);
+    let current = 0;
+
+    const go = (i) => track.scrollTo({ left: slides[i].offsetLeft, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const show = (i) => {
+        current = i;
+        if (count) count.textContent = `${i + 1} / ${slides.length}`;
+        if (caption) caption.textContent = thumbs[i]?.dataset.caption || '';
+        thumbs.forEach((t, n) => {
+            t.classList.toggle('border-ink', n === i);
+            t.classList.toggle('border-transparent', n !== i);
+            t.toggleAttribute('aria-current', n === i);
+        });
+        thumbs[i]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        steps.forEach((b) => (b.disabled = Number(b.dataset.galleryStep) < 0 ? i === 0 : i === slides.length - 1));
+    };
+
+    // Whichever photo fills most of the strip is the current one.
+    const seen = new IntersectionObserver(
+        (entries) => entries.forEach((e) => e.isIntersecting && show(slides.indexOf(e.target))),
+        { root: track, threshold: 0.6 },
+    );
+    slides.forEach((s) => seen.observe(s));
+    thumbs.forEach((t) => t.addEventListener('click', () => go(Number(t.dataset.galleryThumb))));
+    steps.forEach((b) => b.addEventListener('click', () => go(Math.min(Math.max(0, current + Number(b.dataset.galleryStep)), slides.length - 1))));
+    track.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowRight') go(Math.min(current + 1, slides.length - 1));
+        if (event.key === 'ArrowLeft') go(Math.max(current - 1, 0));
+    });
+    show(0);
 }
 
 /** In-page links glide with Lenis and land below the fixed bar. */
