@@ -7,8 +7,6 @@
     // The deal is the gap between MRP and selling price (10% in the ad copy kit).
     $saveAll = $set ? $set['mrp'] - $set['price'] : 0;
     $pct = $set && $set['mrp'] ? (int) round(100 - $set['price'] / $set['mrp'] * 100) : (int) round($books->max(fn ($b) => $b['mrp'] ? 100 - $b['price'] / $b['mrp'] * 100 : 0));
-    // Placeholder tiles until the client sends partner school names and logos.
-    $schools = array_fill(0, 8, null);
     $kit = [
         ['Fully Syllabus Aligned', 'Strictly updated as per the latest CBSE syllabus, chapter by chapter.'],
         ['Concept Booster Modules', 'Short, clear explanations that make every chapter click.'],
@@ -252,15 +250,6 @@
             <div class="flex flex-wrap gap-3">
                 <a href="{{ $waBulk }}" target="_blank" rel="noopener" class="rounded-full bg-white px-6 py-3.5 font-semibold text-brand-deep transition hover:bg-brand-soft">Bulk order on WhatsApp</a>
                 <a href="{{ $main }}/specimen-copy" class="rounded-full border border-white/30 px-6 py-3.5 font-semibold transition hover:border-white">Request a sample copy</a>
-            </div>
-        </div>
-
-        {{-- School logos, scrolling --}}
-        <div class="mt-16 overflow-hidden border-y border-white/10 py-6 [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
-            <div class="flex w-max animate-marquee gap-4 hover:[animation-play-state:paused]">
-                @foreach ([...$schools, ...$schools] as $school)
-                    <div class="grid h-16 w-48 shrink-0 place-items-center rounded-xl border border-dashed border-white/25 text-xs uppercase tracking-[.18em] text-white/50">School logo</div>
-                @endforeach
             </div>
         </div>
     </section>
