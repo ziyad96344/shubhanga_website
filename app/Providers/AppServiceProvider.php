@@ -19,6 +19,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Reviews on the CBSE page: a few per visitor, counted apart from the page's
+        // other requests (the plain throttle shares one count across every route).
+        \Illuminate\Support\Facades\RateLimiter::for('cbse-review', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perMinutes(10, 5)->by('review|'.$request->ip()));
+
         // Admin > Settings values override the config defaults.
         \App\Models\Setting::applyToConfig();
 

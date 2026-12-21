@@ -1,5 +1,5 @@
 {{--
-    The short CBSE checkout: one book, quantity, coupon and delivery details.
+    The short CBSE checkout: the books (one, the set, or the cart), coupon and delivery details.
     The landing page shows it in a popup on wider screens; phones open it as
     its own page (cbse/checkout), where $asPage drops the close buttons.
 --}}
@@ -7,8 +7,7 @@
 @php($field = 'w-full min-w-0 rounded-xl border border-ink/15 bg-white px-4 py-3 outline-none transition placeholder:text-ink-soft/50 focus:border-ink focus:ring-4 focus:ring-ink/5 aria-invalid:border-brand aria-invalid:bg-brand/[.03] aria-invalid:focus:ring-brand/10')
 <form method="post" action="{{ route('cbse.order') }}" class="grid md:grid-cols-[.85fr_1.15fr] {{ $asPage ? 'bg-white md:overflow-hidden md:rounded-3xl md:shadow-xl' : '' }}" data-checkout-form novalidate>
     @csrf
-    <input type="hidden" name="slug" data-co-slug>
-    <input type="hidden" name="qty" value="1" data-co-qty-input>
+    <div hidden data-co-items></div>
     <input type="hidden" name="coupon_code" data-co-coupon-input>
     <input type="hidden" name="seen_total" data-co-seen>
 
@@ -19,22 +18,26 @@
             <button type="button" class="grid size-9 place-items-center rounded-full bg-white md:hidden" data-close aria-label="Close">✕</button>
         @endunless
         </div>
-        <div class="flex gap-4">
-            <img src="" alt="" width="96" height="128" class="h-32 w-24 shrink-0 rounded-sm object-cover shadow-[0_14px_24px_-12px_rgba(34,21,24,.5)]" data-co-image>
-            <div class="grid content-start gap-1">
-                <p class="text-[11px] font-semibold uppercase tracking-[.16em] text-ink-soft" data-co-meta></p>
-                <p class="font-semibold leading-snug" data-co-name></p>
-                <p class="text-sm text-ink-soft"><span data-co-price></span> each</p>
-            </div>
-        </div>
-        <div class="flex items-center justify-between rounded-2xl bg-white p-3">
-            <span class="pl-2 text-sm font-medium">Quantity</span>
-            <div class="flex items-center gap-1">
-                <button type="button" class="grid size-9 place-items-center rounded-full border border-ink/15 text-lg hover:border-ink" data-qty="-1" aria-label="One less">−</button>
-                <output class="w-10 text-center font-semibold" data-co-qty>1</output>
-                <button type="button" class="grid size-9 place-items-center rounded-full border border-ink/15 text-lg hover:border-ink" data-qty="1" aria-label="One more">+</button>
-            </div>
-        </div>
+        {{-- One line per book being bought; the script fills it --}}
+        <ul class="grid gap-3" data-co-lines></ul>
+        <template data-co-line>
+            <li class="flex gap-3 rounded-2xl bg-white p-3">
+                <img src="" alt="" width="60" height="80" class="h-20 w-[3.75rem] shrink-0 rounded-sm object-cover shadow-[0_10px_18px_-10px_rgba(34,21,24,.5)]" data-l-image>
+                <div class="grid flex-1 content-start gap-1">
+                    <p class="text-[11px] font-semibold uppercase tracking-[.14em] text-ink-soft" data-l-meta></p>
+                    <p class="text-sm font-semibold leading-snug" data-l-name></p>
+                    <div class="mt-1 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1 rounded-full border border-ink/15 p-0.5">
+                            <button type="button" class="grid size-8 place-items-center rounded-full text-lg hover:bg-cream disabled:opacity-30" data-l-step="-1" aria-label="One less">−</button>
+                            <output class="w-7 text-center text-sm font-semibold" data-l-qty></output>
+                            <button type="button" class="grid size-8 place-items-center rounded-full text-lg hover:bg-cream disabled:opacity-30" data-l-step="1" aria-label="One more">+</button>
+                        </div>
+                        <span class="text-sm font-bold" data-l-total></span>
+                    </div>
+                    <button type="button" class="w-fit text-xs text-ink-soft underline underline-offset-4 hover:text-brand" data-l-remove>Remove</button>
+                </div>
+            </li>
+        </template>
 
         {{-- Coupon --}}
         <div class="grid gap-2" data-coupon>

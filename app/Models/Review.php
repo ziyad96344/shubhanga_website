@@ -6,12 +6,16 @@ use App\Support\Catalog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A review by a customer whose order with this book was delivered. Shown once the store approves it. */
+/**
+ * A review of a book, shown once the store approves it. From the main site
+ * only a customer whose order with the book was delivered can write one;
+ * the CBSE page also takes them from visitors without an account (source cbse).
+ */
 class Review extends Model
 {
     public const STATUSES = ['pending' => 'Waiting', 'approved' => 'Shown', 'hidden' => 'Hidden'];
 
-    protected $fillable = ['book_id', 'user_id', 'name', 'rating', 'text', 'reply', 'status'];
+    protected $fillable = ['book_id', 'user_id', 'name', 'rating', 'text', 'reply', 'status', 'source', 'ip'];
 
     protected static function booted(): void
     {

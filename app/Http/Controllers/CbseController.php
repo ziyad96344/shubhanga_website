@@ -6,12 +6,14 @@ use App\Models\Book;
 use App\Models\Content;
 use App\Models\Coupon;
 use App\Models\Order;
+use App\Models\Review;
 use App\Support\Cart;
 use App\Support\FieldRules;
 use App\Support\Razorpay;
 use App\Support\Shipping;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -21,6 +23,9 @@ use Illuminate\Http\Request;
  */
 class CbseController extends Controller
 {
+    /** Session key for the page's own cart: slug => quantity. Kept apart from the main site's cart. */
+    private const CART = 'cbse_cart';
+
     /** The class the page sells. */
     public const GRADE = '10';
 
@@ -42,10 +47,13 @@ class CbseController extends Controller
     public function show(): View
     {
         $books = $this->books();
+        $set = $this->set($books);
 
         return view('cbse.landing', [
             'books' => $books,
-            'set' => $this->set($books),
+            'set' => $set,
+            'cart' => $this->cartLines($books, $set),
+            'reviews' => $this->reviews($books),
             'offer' => $this->offer(),
             'online' => Razorpay::enabled(),
             'states' => CheckoutController::STATES,
@@ -59,14 +67,22 @@ class CbseController extends Controller
      * instead of the popup, which cannot scroll well on a small screen. Same
      * form, same quote and order routes, so the flow is the same.
      */
-    public function checkout(Request $request, string $slug): View
+    public function checkout(Request $request, string $slug): View|RedirectResponse
     {
         $books = $this->books();
-        $book = $slug === self::SET ? $this->set($books) : $books->firstWhere('slug', $slug);
-        abort_unless($book, 404);
+        $set = $this->set($books);
+        // "cart" opens what is in the cart; any other slug is that one book, or the set.
+        $items = $slug === 'cart' ? $this->cartItems($books, $set) : [$slug => 1];
+        $book = $slug === 'cart' ? null : ($slug === self::SET ? $set : $books->firstWhere('slug', $slug));
+        if ($slug === 'cart' && ! $items) {
+            return redirect()->to($this->home().'#books');
+        }
+        abort_unless($items && ($slug === 'cart' || $book), 404);
 
         return view('cbse.checkout', [
             'book' => $book,
+            'items' => $items,
+            'all' => $books->concat([$set])->filter()->values(),
             'offer' => $this->offer(),
             'online' => Razorpay::enabled(),
             'states' => CheckoutController::STATES,
@@ -106,6 +122,165 @@ class CbseController extends Controller
     private function whatsapp(): string
     {
         return preg_replace('/\D/', '', (string) config('site.contact.phones.1.number'));
+    }
+
+    /**
+     * The page's cart: add a book, change its quantity, or take it out
+     * (quantity 0). Answers with the cart as it now stands.
+     */
+    public function cart(Request $request): JsonResponse
+    {
+        $books = $this->books();
+        $set = $this->set($books);
+        $data = $request->validate([
+            'slug' => ['required', 'string', 'in:'.$this->sellable($books, $set)->implode(',')],
+            'qty' => ['required', 'integer', 'min:0', 'max:'.Cart::MAX_QTY],
+            'add' => ['sometimes', 'boolean'],
+        ]);
+
+        $cart = $this->cartItems($books, $set);
+        $stock = $this->sellable($books, $set, true)[$data['slug']];
+        $qty = $request->boolean('add') ? ($cart[$data['slug']] ?? 0) + max(1, $data['qty']) : $data['qty'];
+        $qty = min($qty, $stock, Cart::MAX_QTY);
+        if ($qty > 0) {
+            $cart[$data['slug']] = $qty;
+        } else {
+            unset($cart[$data['slug']]);
+        }
+        session([self::CART => $cart]);
+
+        return response()->json(['ok' => true, 'lines' => $this->cartLines($books, $set)]);
+    }
+
+    /**
+     * A review written on the page. No account is needed: a name, the book
+     * and a few words. Admin > Reviews approves it before anyone sees it.
+     */
+    public function review(Request $request): RedirectResponse
+    {
+        // A field people cannot see: anything typed in it came from a bot.
+        if (filled($request->input('website'))) {
+            return redirect()->to($this->home().'#reviews')->with('review_sent', true);
+        }
+
+        FieldRules::tidy($request, ['review_name' => 'name']);
+        $request->merge(['review_text' => trim(preg_replace("/[ \t]+/", ' ', (string) $request->input('review_text')))]);
+        $books = $this->books();
+
+        $data = $request->validateWithBag('review', [
+            'review_book' => ['required', 'integer', 'in:'.$books->pluck('id')->implode(',')],
+            'review_rating' => ['required', 'integer', 'between:1,5'],
+            'review_name' => ['required', ...FieldRules::for('name')],
+            'review_text' => ['required', 'string', 'min:15', 'max:1000', 'regex:/\p{L}{2}/u'],
+        ], [
+            'review_book.*' => 'Please choose the book you used.',
+            'review_rating.*' => 'Please pick a star rating.',
+            'review_name.required' => 'Please enter your name.',
+            'review_text.required' => 'Please write a few words about the book.',
+            'review_text.min' => 'Please write a little more (at least 15 characters).',
+            'review_text.max' => 'Please keep it under 1000 characters.',
+            'review_text.regex' => 'Please write your review in words.',
+        ] + FieldRules::messages(['review_name' => 'name']));
+
+        Review::create([
+            'book_id' => $data['review_book'],
+            'name' => $data['review_name'],
+            'rating' => $data['review_rating'],
+            'text' => $data['review_text'],
+            'status' => 'pending',
+            'source' => 'cbse',
+            'ip' => $request->ip(),
+        ]);
+
+        return redirect()->to($this->home().'#reviews')->with('review_sent', true);
+    }
+
+    /**
+     * Approved reviews of the page's books: the newest ones, the average,
+     * and how many gave each number of stars.
+     *
+     * @param  \Illuminate\Support\Collection<int, array<string, mixed>>  $books
+     */
+    private function reviews($books): array
+    {
+        $names = $books->pluck('name', 'id');
+        $shown = Review::whereIn('book_id', $names->keys())->where('status', 'approved');
+        $count = (clone $shown)->count();
+        $stars = (clone $shown)->selectRaw('rating, COUNT(*) as c')->groupBy('rating')->pluck('c', 'rating');
+
+        return [
+            'count' => $count,
+            'average' => $count ? round((float) (clone $shown)->avg('rating'), 1) : 0,
+            'stars' => collect([5, 4, 3, 2, 1])->mapWithKeys(fn ($n) => [$n => (int) ($stars[$n] ?? 0)])->all(),
+            'list' => (clone $shown)->latest()->take(12)->get()->map(fn (Review $r) => [
+                'name' => $r->name,
+                'rating' => (int) $r->rating,
+                'text' => $r->text,
+                'reply' => $r->reply,
+                'book' => $names[$r->book_id] ?? '',
+                'date' => $r->created_at->format('j M Y'),
+                'verified' => $r->source === 'account',
+            ]),
+        ];
+    }
+
+    /**
+     * What may be bought here, slug => in stock: each book and the set.
+     *
+     * @return \Illuminate\Support\Collection<string, int>|\Illuminate\Support\Collection<int, string>
+     */
+    private function sellable(\Illuminate\Support\Collection $books, ?array $set, bool $withStock = false)
+    {
+        $all = $books->concat([$set])->filter()->mapWithKeys(fn ($b) => [$b['slug'] => (int) $b['stock']]);
+
+        return $withStock ? $all : $all->keys();
+    }
+
+    /** Rules for the books being bought: items[slug] => quantity. */
+    private function itemRules(): array
+    {
+        $books = $this->books();
+        $slugs = $this->sellable($books, $this->set($books))->implode(',');
+
+        return [
+            'items' => ['required', 'array', 'min:1', 'max:10', function (string $attribute, mixed $value, \Closure $fail) use ($slugs) {
+                if (array_diff(array_keys((array) $value), explode(',', $slugs))) {
+                    $fail('One of these books is no longer on sale. Please go back and pick again.');
+                }
+            }],
+            'items.*' => ['integer', 'min:1', 'max:'.Cart::MAX_QTY],
+        ];
+    }
+
+    /**
+     * The cart, slug => quantity, keeping only what is still on sale and in stock.
+     *
+     * @return array<string, int>
+     */
+    private function cartItems(\Illuminate\Support\Collection $books, ?array $set): array
+    {
+        $stock = $this->sellable($books, $set, true);
+        $items = [];
+        foreach ((array) session(self::CART, []) as $slug => $qty) {
+            if (($stock[$slug] ?? 0) > 0) {
+                $items[$slug] = min((int) $qty, $stock[$slug], Cart::MAX_QTY);
+            }
+        }
+
+        return array_filter($items);
+    }
+
+    /** The cart with each line's name, picture and price, for the page. */
+    private function cartLines(\Illuminate\Support\Collection $books, ?array $set): array
+    {
+        $all = $books->concat([$set])->filter()->keyBy('slug');
+        $lines = [];
+        foreach ($this->cartItems($books, $set) as $slug => $qty) {
+            $b = $all[$slug];
+            $lines[] = ['slug' => $slug, 'qty' => $qty, 'name' => $b['name'], 'price' => $b['price'], 'mrp' => $b['mrp'], 'image' => $b['image'], 'stock' => (int) $b['stock']];
+        }
+
+        return $lines;
     }
 
     /** The landing page on whichever host the visitor is using. */
@@ -185,6 +360,7 @@ class CbseController extends Controller
             'name' => $b['name'],
             'meta' => $b['series'].' · '.$b['class_label'],
             'price' => $b['price'],
+            'mrp' => $b['mrp'],
             'image' => $b['image'],
             'stock' => $b['stock'],
         ]]), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
@@ -243,14 +419,13 @@ class CbseController extends Controller
     public function quote(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'slug' => ['required', 'string', 'max:200'],
-            'qty' => ['required', 'integer', 'min:1', 'max:'.Cart::MAX_QTY],
+            ...$this->itemRules(),
             'code' => ['nullable', 'string', 'max:40'],
             'state' => ['nullable', 'string', 'max:40'],
             'pincode' => ['nullable', 'string', 'max:6'],
         ]);
 
-        $couponError = $this->fillCart($data['slug'], $data['qty'], $data['code'] ?? null);
+        $couponError = $this->fillCart($data['items'], $data['code'] ?? null);
         $cart = Cart::summary();
         if (! $cart['items']) {
             return response()->json(['ok' => false, 'message' => 'This book is no longer available.'], 422);
@@ -272,7 +447,6 @@ class CbseController extends Controller
 
         return response()->json([
             'ok' => true,
-            'qty' => $cart['items'][0]['qty'],
             'subtotal' => $cart['subtotal'],
             'discount' => $cart['discount'],
             'coupon' => $cart['coupon']['code'] ?? null,
@@ -303,8 +477,7 @@ class CbseController extends Controller
         ]);
 
         $request->validate([
-            'slug' => ['required', 'string', 'max:200'],
-            'qty' => ['required', 'integer', 'min:1', 'max:'.Cart::MAX_QTY],
+            ...$this->itemRules(),
             'coupon_code' => ['nullable', 'string', 'max:40'],
             'name' => ['required', 'string', 'min:2', 'max:120', "regex:/^\\p{L}[\\p{L} .'-]*$/u"],
             'phone' => ['required', 'regex:/^[6-9]\d{9}$/', 'not_regex:/^(\d)\1{9}$/'],
@@ -332,7 +505,7 @@ class CbseController extends Controller
             'pincode.*' => 'Enter a 6 digit PIN code.',
         ]);
 
-        $couponError = $this->fillCart($request->input('slug'), (int) $request->input('qty'), $request->input('coupon_code'));
+        $couponError = $this->fillCart($request->input('items'), $request->input('coupon_code'));
         if ($couponError) {
             return back()->withInput()->withErrors(['coupon_code' => $couponError]);
         }
@@ -342,7 +515,13 @@ class CbseController extends Controller
             'payment_method' => $this->method(),
         ]);
 
-        return app(CheckoutController::class)->store($request);
+        $response = app(CheckoutController::class)->store($request);
+        // The store empties its cart once the order is saved; the page's cart goes with it.
+        if (! Cart::raw()) {
+            session()->forget(self::CART);
+        }
+
+        return $response;
     }
 
     /** Razorpay when its keys are set; cash on delivery only while they are not. */
@@ -352,17 +531,23 @@ class CbseController extends Controller
     }
 
     /**
-     * Makes this visit's cart hold just the one book, with only the coupon
-     * typed in (no automatic offers), and returns why a code failed.
+     * Makes this visit's store cart hold just the books being bought here
+     * (the set counts as one of each), with only the coupon typed in (no
+     * automatic offers), and returns why a code failed.
+     *
+     * @param  array<string, int>  $items  slug => quantity
      */
-    private function fillCart(string $slug, int $qty, ?string $code): ?string
+    private function fillCart(array $items, ?string $code): ?string
     {
         Cart::clear();
-        if ($slug === self::SET) {
-            foreach ($this->books() as $book) {
-                Cart::set($book['slug'], $qty);
+        $books = $this->books();
+        $wanted = [];
+        foreach ($items as $slug => $qty) {
+            foreach ($slug === self::SET ? $books->pluck('slug') : [$slug] as $one) {
+                $wanted[$one] = min(Cart::MAX_QTY, ($wanted[$one] ?? 0) + (int) $qty);
             }
-        } else {
+        }
+        foreach ($wanted as $slug => $qty) {
             Cart::set($slug, $qty);
         }
         session()->forget('coupon');

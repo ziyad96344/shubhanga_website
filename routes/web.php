@@ -29,6 +29,8 @@ Route::post('/cbse/track', [\App\Http\Controllers\CbseController::class, 'track'
 Route::get('/cbse/checkout/{slug}', [\App\Http\Controllers\CbseController::class, 'checkout'])->name('cbse.checkout');
 Route::post('/cbse/quote', [\App\Http\Controllers\CbseController::class, 'quote'])->middleware('throttle:120,1')->name('cbse.quote');
 Route::post('/cbse/order', [\App\Http\Controllers\CbseController::class, 'order'])->middleware('throttle:10,1')->name('cbse.order');
+Route::post('/cbse/cart', [\App\Http\Controllers\CbseController::class, 'cart'])->middleware('throttle:120,1')->name('cbse.cart');
+Route::post('/cbse/review', [\App\Http\Controllers\CbseController::class, 'review'])->middleware('throttle:cbse-review')->name('cbse.review');
 
 // Catalogue
 Route::get('/books', [BookController::class, 'index'])->name('books.index');

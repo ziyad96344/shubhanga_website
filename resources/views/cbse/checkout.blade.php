@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-{{-- Checkout for one CBSE book on its own page: what phones open from Buy now. --}}
+{{-- Checkout on its own page: what phones open from Buy now (one book or the set) or from the cart. --}}
 <html lang="en-IN">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Checkout: {{ $book['name'] }} | Shubhanga CBSE Books</title>
+    <title>Checkout{{ $book ? ': '.$book['name'] : '' }} | Shubhanga CBSE Books</title>
     <meta name="robots" content="noindex, nofollow">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" href="{{ asset(config('site.logo_icon')) }}">
@@ -28,10 +28,10 @@
 
 <main class="mx-auto w-full max-w-[920px] md:px-4 md:py-10"
       data-checkout data-checkout-page aria-labelledby="checkout-title"
-      data-reopen="{{ $book['slug'] }}" data-old-qty="{{ old('qty', 1) }}" data-old-coupon="{{ old('coupon_code', $code) }}">
+      data-reopen="{{ json_encode(old('items', $items)) }}" data-from-cart="{{ $book ? '' : '1' }}" data-old-coupon="{{ old('coupon_code', $code) }}">
     @include('cbse.partials.checkout', ['asPage' => true])
 </main>
 
-<script type="application/json" data-books>{!! \App\Http\Controllers\CbseController::checkoutJson([$book]) !!}</script>
+<script type="application/json" data-books>{!! \App\Http\Controllers\CbseController::checkoutJson($all) !!}</script>
 </body>
 </html>

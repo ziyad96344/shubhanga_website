@@ -14,7 +14,7 @@
     @forelse ($reviews as $review)
         <section class="card card-pad form">
             <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;">
-                <p><strong>{{ $review->rating }} / 5</strong> by {{ $review->name }} on <a href="{{ route('books.show', $review->book->slug) }}" target="_blank" class="link">{{ $review->book->displayName() }}</a> <span class="muted">{{ $review->created_at->format('d M Y') }}</span></p>
+                <p><strong>{{ $review->rating }} / 5</strong> by {{ $review->name }}@if ($review->source === 'cbse') <span class="badge badge--muted">CBSE page, no account</span>@endif on <a href="{{ route('books.show', $review->book->slug) }}" target="_blank" class="link">{{ $review->book->displayName() }}</a> <span class="muted">{{ $review->created_at->format('d M Y') }}</span></p>
                 <span class="badge badge--{{ ['pending' => 'brand', 'approved' => 'ok'][$review->status] ?? 'muted' }}">{{ \App\Models\Review::STATUSES[$review->status] }}</span>
             </div>
             @if ($review->text)<p style="white-space: pre-line;">{{ $review->text }}</p>@endif
@@ -31,7 +31,7 @@
             </form>
         </section>
     @empty
-        <section class="card"><div class="empty"><h3>No reviews yet</h3><p>Customers can review a book once their order with it is delivered.</p></div></section>
+        <section class="card"><div class="empty"><h3>No reviews yet</h3><p>Customers can review a book once their order with it is delivered, and anyone can write one on the CBSE page.</p></div></section>
     @endforelse
     @include('admin.partials.pager', ['paginator' => $reviews])
 @endsection

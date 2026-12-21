@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
     slides();
     copyCode();
     checkout(lenis);
+    reviews(lenis);
     motion();
 });
 
@@ -222,12 +223,139 @@ function copyCode() {
  * placing the order posts to the store's own checkout, which opens Razorpay next.
  */
 const PHONE = '(max-width: 767px)';
+const MAX_QTY = 50;
 
+/** Posts JSON to the page's routes with the CSRF token; returns the answer. */
+async function post(url, body) {
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').content },
+        body: JSON.stringify(body),
+    });
+    return response.json();
+}
+
+/** Fills a list from a <template>, one copy per line. */
+function lines(list, template, rows, fill) {
+    list.replaceChildren(
+        ...rows.map((row) => {
+            const node = template.content.firstElementChild.cloneNode(true);
+            fill(node, row);
+            return node;
+        }),
+    );
+}
+
+/**
+ * The page's cart, kept on the server for this visit. The header button
+ * shows how many books are in it; the drawer lists them, with quantities,
+ * and its Checkout opens the same checkout as Buy now, with every line.
+ */
+function cart(lenis, openCheckout) {
+    const drawer = $('[data-cart]');
+    if (!drawer) return null;
+    const list = $('[data-cart-lines]', drawer);
+    const template = $('[data-cart-line]', drawer);
+    let rows = JSON.parse($('[data-cart-json]').textContent);
+
+    const render = () => {
+        const count = rows.reduce((n, r) => n + r.qty, 0);
+        $$('[data-cart-count]').forEach((el) => (el.textContent = count || ''));
+        $('[data-cart-empty]', drawer).classList.toggle('hidden', !!rows.length);
+        $('[data-cart-empty]', drawer).classList.toggle('flex', !rows.length);
+        list.classList.toggle('hidden', !rows.length);
+        $('[data-cart-foot]', drawer).classList.toggle('hidden', !rows.length);
+        const total = rows.reduce((n, r) => n + r.price * r.qty, 0);
+        const save = rows.reduce((n, r) => n + Math.max(0, r.mrp - r.price) * r.qty, 0);
+        $('[data-cart-total]', drawer).textContent = rupees(total);
+        $('[data-cart-save]', drawer).textContent = save ? 'You save ' + rupees(save) : '';
+        lines(list, template, rows, (node, r) => {
+            $('[data-l-image]', node).src = r.image;
+            $('[data-l-image]', node).alt = r.name;
+            $('[data-l-name]', node).textContent = r.name;
+            $('[data-l-price]', node).textContent = rupees(r.price);
+            $('[data-l-mrp]', node).textContent = r.mrp > r.price ? rupees(r.mrp) : '';
+            $('[data-l-qty]', node).textContent = r.qty;
+            $('[data-l-step="1"]', node).disabled = r.qty >= Math.min(r.stock, MAX_QTY);
+            node.dataset.slug = r.slug;
+        });
+    };
+
+    /** Changes one line on the server, then shows the cart it sends back. */
+    const change = async (slug, qty, add = false) => {
+        try {
+            const data = await post('/cbse/cart', { slug, qty, add });
+            if (data.ok) rows = data.lines;
+        } catch {
+            /* the cart stays as it was; the next change tries again */
+        }
+        render();
+        return rows;
+    };
+
+    const open = () => {
+        lenis?.stop();
+        drawer.showModal();
+        gsap.fromTo(drawer, { xPercent: 100 }, { xPercent: 0, duration: 0.5, ease: 'expo.out' });
+    };
+    const close = () => drawer.close();
+
+    $$('[data-cart-open]').forEach((b) => b.addEventListener('click', open));
+    $$('[data-cart-close]', drawer).forEach((b) => b.addEventListener('click', close));
+    drawer.addEventListener('click', (event) => event.target === drawer && close());
+    drawer.addEventListener('close', () => lenis?.start());
+
+    list.addEventListener('click', (event) => {
+        const line = event.target.closest('li');
+        if (!line) return;
+        const row = rows.find((r) => r.slug === line.dataset.slug);
+        if (event.target.closest('[data-l-remove]')) change(row.slug, 0);
+        const step = event.target.closest('[data-l-step]');
+        if (step) change(row.slug, row.qty + Number(step.dataset.lStep));
+    });
+
+    // Add to cart: the button says so for a moment, then the cart opens.
+    document.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-add]');
+        if (!button) return;
+        button.disabled = true;
+        await change(button.dataset.add, 1, true);
+        button.disabled = false;
+        button.toggleAttribute('data-added', true);
+        const label = $('[data-add-label]', button);
+        const was = label?.textContent;
+        if (label) label.textContent = 'Added';
+        setTimeout(() => {
+            button.removeAttribute('data-added');
+            if (label) label.textContent = was;
+        }, 1600);
+        gsap.fromTo('[data-cart-count]', { scale: 1.6 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
+        open();
+    });
+
+    $('[data-cart-checkout]', drawer).addEventListener('click', () => {
+        close();
+        openCheckout(Object.fromEntries(rows.map((r) => [r.slug, r.qty])), true);
+    });
+
+    render();
+    return { change };
+}
+
+/**
+ * The checkout: a popup on wider screens, its own page on phones (a tall
+ * popup cannot scroll well there). It takes a list of books, slug =>
+ * quantity: one book or the set from Buy now, or everything in the cart.
+ * Prices come from the server (books, coupon, delivery to the PIN code), and
+ * placing the order posts to the store's own checkout, which opens Razorpay next.
+ */
 function checkout(lenis) {
     const books = JSON.parse($('[data-books]').textContent);
     const dialog = $('[data-checkout]');
     const asPage = dialog.hasAttribute('data-checkout-page');
     const form = $('[data-checkout-form]');
+    const list = $('[data-co-lines]', dialog);
+    const template = $('[data-co-line]', dialog);
     const input = $('[data-coupon-input]', dialog);
     const applyButton = $('[data-coupon-apply]', dialog);
     const message = $('[data-coupon-msg]', dialog);
@@ -235,10 +363,8 @@ function checkout(lenis) {
     const stateField = $('[data-co-state]', dialog);
     const pinField = $('[data-co-pin]', dialog);
     const pay = $('[data-co-pay]', dialog);
-    const token = $('meta[name="csrf-token"]').content;
-    let book = null;
-    let slug = null;
-    let qty = 1;
+    let items = {}; // slug => quantity
+    let fromCart = false; // changes here also change the cart
     let code = ''; // the code the customer asked for
     let quote = null; // the server's answer for the current choices
     let request = 0;
@@ -252,10 +378,24 @@ function checkout(lenis) {
     };
 
     const render = () => {
-        const subtotal = quote?.subtotal ?? book.price * qty;
+        const slugs = Object.keys(items);
+        const estimate = slugs.reduce((n, s) => n + books[s].price * items[s], 0);
+        const subtotal = quote?.subtotal ?? estimate;
         const discount = quote?.discount ?? 0;
         const total = quote?.total ?? subtotal;
-        $('[data-co-qty]', dialog).textContent = qty;
+        lines(list, template, slugs, (node, slug) => {
+            const book = books[slug];
+            $('[data-l-image]', node).src = book.image;
+            $('[data-l-image]', node).alt = book.name;
+            $('[data-l-meta]', node).textContent = book.meta;
+            $('[data-l-name]', node).textContent = book.name;
+            $('[data-l-qty]', node).textContent = items[slug];
+            $('[data-l-total]', node).textContent = rupees(book.price * items[slug]);
+            $('[data-l-step="-1"]', node).disabled = items[slug] <= 1;
+            $('[data-l-step="1"]', node).disabled = items[slug] >= Math.min(book.stock, MAX_QTY);
+            $('[data-l-remove]', node).classList.toggle('hidden', slugs.length < 2);
+            node.dataset.slug = slug;
+        });
         $('[data-co-sub]', dialog).textContent = rupees(subtotal);
         $$('[data-co-total]', dialog).forEach((el) => (el.textContent = rupees(total)));
         $('[data-co-ship]', dialog).textContent = quote?.shipping_text ?? 'Add your state and PIN code';
@@ -278,12 +418,7 @@ function checkout(lenis) {
         const mine = ++request;
         applyButton.disabled = true;
         try {
-            const response = await fetch('/cbse/quote', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
-                body: JSON.stringify({ slug, qty, code, state: stateField.value, pincode: pinField.value.trim() }),
-            });
-            const data = await response.json();
+            const data = await post('/cbse/quote', { items, code, state: stateField.value, pincode: pinField.value.trim() });
             if (mine !== request) return;
             if (!data.ok) {
                 quote = null;
@@ -291,7 +426,6 @@ function checkout(lenis) {
                 return;
             }
             quote = data;
-            qty = data.qty;
             if (code) {
                 say(data.coupon_message, data.coupon_ok);
                 if (!data.coupon_ok) code = '';
@@ -311,49 +445,60 @@ function checkout(lenis) {
         timer = setTimeout(refresh, 300);
     };
 
-    const open = (bookSlug, startQty = 1, startCode = '') => {
-        if (!books[bookSlug]) return;
-        slug = bookSlug;
-        book = books[slug];
-        qty = Math.max(1, Number(startQty) || 1);
+    const open = (wanted, cartLines = false, startCode = '') => {
+        items = Object.fromEntries(
+            Object.entries(wanted || {})
+                .filter(([slug]) => books[slug])
+                .map(([slug, qty]) => [slug, Math.min(Math.max(1, Number(qty) || 1), books[slug].stock, MAX_QTY)]),
+        );
+        if (!Object.keys(items).length) return;
+        fromCart = cartLines;
         code = (startCode || '').toUpperCase();
         quote = null;
         input.value = code;
         say('', true);
-        $('[data-co-image]', dialog).src = book.image;
-        $('[data-co-image]', dialog).alt = book.name;
-        $('[data-co-name]', dialog).textContent = book.name;
-        $('[data-co-meta]', dialog).textContent = book.meta;
-        $('[data-co-price]', dialog).textContent = rupees(book.price);
         pay.disabled = false;
         render();
         refresh();
         if (asPage) return;
         lenis?.stop();
-        dialog.showModal();
+        if (!dialog.open) dialog.showModal();
         gsap.fromTo(dialog, { y: 40, autoAlpha: 0, scale: 0.97 }, { y: 0, autoAlpha: 1, scale: 1, duration: 0.5, ease: 'expo.out' });
+    };
+
+    /** Phones go to the checkout page; wider screens get the popup. */
+    const start = (wanted, cartLines = false) => {
+        if (!asPage && matchMedia(PHONE).matches && dialog.dataset.pageUrl) {
+            const slug = cartLines ? 'cart' : Object.keys(wanted)[0];
+            location.href = dialog.dataset.pageUrl.replace('__slug__', encodeURIComponent(slug));
+            return;
+        }
+        open(wanted, cartLines);
     };
 
     document.addEventListener('click', (event) => {
         const button = event.target.closest('[data-buy]');
-        if (!button) return;
-        if (matchMedia(PHONE).matches && dialog.dataset.pageUrl) {
-            location.href = dialog.dataset.pageUrl.replace('__slug__', encodeURIComponent(button.dataset.buy));
-            return;
-        }
-        open(button.dataset.buy);
+        if (button) start({ [button.dataset.buy]: 1 });
     });
 
-    $$('[data-qty]', dialog).forEach((b) =>
-        b.addEventListener('click', () => {
-            const next = Math.min(Math.max(1, qty + Number(b.dataset.qty)), Math.min(book.stock, 50));
-            if (next === qty) return;
-            qty = next;
-            quote = null;
-            render();
-            refreshSoon();
-        }),
-    );
+    const theCart = asPage ? null : cart(lenis, start);
+
+    list.addEventListener('click', (event) => {
+        const line = event.target.closest('li');
+        if (!line) return;
+        const slug = line.dataset.slug;
+        let next = items[slug];
+        const step = event.target.closest('[data-l-step]');
+        if (step) next = Math.min(Math.max(1, next + Number(step.dataset.lStep)), Math.min(books[slug].stock, MAX_QTY));
+        if (event.target.closest('[data-l-remove]')) next = 0;
+        if (next === items[slug]) return;
+        if (next) items[slug] = next;
+        else delete items[slug];
+        quote = null;
+        render();
+        refreshSoon();
+        if (fromCart) theCart ? theCart.change(slug, next) : post('/cbse/cart', { slug, qty: next }).catch(() => {});
+    });
 
     const applyCode = (value) => {
         code = value.trim().toUpperCase();
@@ -396,19 +541,97 @@ function checkout(lenis) {
             first.focus();
             return;
         }
-        $('[data-co-slug]', form).value = slug;
-        $('[data-co-qty-input]', form).value = qty;
+        $('[data-co-items]', form).replaceChildren(
+            ...Object.entries(items).map(([slug, qty]) => Object.assign(document.createElement('input'), { type: 'hidden', name: `items[${slug}]`, value: qty })),
+        );
         $('[data-co-coupon-input]', form).value = quote?.coupon || '';
         // With delivery known, the store checks the total still matches before charging.
         $('[data-co-seen]', form).value = quote && quote.shipping !== null ? quote.total : '';
         pay.disabled = true;
     });
 
-    // The checkout page starts with its book; on the landing page, back from
-    // the server with a problem: open the same book again, details kept.
+    // The checkout page starts with its books; on the landing page, back from
+    // the server with a problem: open the same books again, details kept.
     if (dialog.dataset.reopen) {
-        open(dialog.dataset.reopen, dialog.dataset.oldQty, dialog.dataset.oldCoupon);
+        try {
+            open(JSON.parse(dialog.dataset.reopen), !!dialog.dataset.fromCart, dialog.dataset.oldCoupon);
+        } catch {
+            /* nothing to reopen */
+        }
     }
+}
+
+/**
+ * Write a review: the popup, its live checks, the word count, and "Show
+ * more reviews". The server checks the same things again.
+ */
+function reviews(lenis) {
+    $('[data-more-reviews]')?.addEventListener('click', (event) => {
+        $$('[data-more-review]').forEach((el) => (el.hidden = false));
+        event.currentTarget.remove();
+    });
+
+    const dialog = $('[data-review]');
+    if (!dialog) return;
+    const form = $('[data-review-form]', dialog);
+    const text = form.elements.review_text;
+    const counter = $('[data-review-count]', dialog);
+    const count = () => (counter.textContent = `${text.value.length} / 1000`);
+
+    const open = () => {
+        lenis?.stop();
+        dialog.showModal();
+        gsap.fromTo(dialog, { y: 40, autoAlpha: 0, scale: 0.97 }, { y: 0, autoAlpha: 1, scale: 1, duration: 0.5, ease: 'expo.out' });
+    };
+    $$('[data-review-open]').forEach((b) => b.addEventListener('click', open));
+    $('[data-review-close]', dialog).addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => event.target === dialog && dialog.close());
+    dialog.addEventListener('close', () => lenis?.start());
+
+    const rules = {
+        review_rating: () => (form.elements.review_rating.value ? '' : 'Please pick a star rating.'),
+        review_book: () => (form.elements.review_book.value ? '' : 'Please choose the book you used.'),
+        review_name: () => RULES.name(form.elements.review_name.value.trim()) || '',
+        review_text: () => {
+            const v = text.value.trim();
+            return !v ? 'Please write a few words about the book.'
+                : v.length < 15 ? 'Please write a little more (at least 15 characters).'
+                : !/\p{L}{2}/u.test(v) ? 'Please write your review in words.'
+                : '';
+        },
+    };
+    const check = (name) => {
+        const message = rules[name]();
+        const box = $(`[data-field="${name}"]`, form);
+        $('[data-error]', box).textContent = message;
+        const field = name === 'review_rating' ? null : form.elements[name];
+        field?.toggleAttribute('aria-invalid', !!message);
+        return !message;
+    };
+    Object.keys(rules).forEach((name) => {
+        const field = form.elements[name];
+        const each = field instanceof RadioNodeList ? [...field] : [field];
+        each.forEach((el) => {
+            el.addEventListener(el.type === 'radio' || el.tagName === 'SELECT' ? 'change' : 'blur', () => check(name));
+            el.addEventListener('input', () => el.hasAttribute('aria-invalid') && check(name));
+        });
+    });
+    text.addEventListener('input', count);
+    count();
+
+    form.addEventListener('submit', (event) => {
+        const bad = Object.keys(rules).filter((name) => !check(name));
+        if (bad.length) {
+            event.preventDefault();
+            const first = form.elements[bad[0]];
+            (first instanceof RadioNodeList ? first[0] : first).focus();
+            return;
+        }
+        $('button[type="submit"]', form).disabled = true;
+    });
+
+    // Back from the server with a problem: open the form again, as typed.
+    if (dialog.hasAttribute('data-open-now')) open();
 }
 
 /**
