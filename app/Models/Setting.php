@@ -183,6 +183,12 @@ class Setting extends Model
         }
     }
 
+    /** Keys of the passwords and tokens. They never go back to the form or into the session. @return list<string> */
+    public static function secrets(): array
+    {
+        return array_keys(array_filter(array_merge(...array_values(self::DEFINITIONS)), fn ($field) => $field[1] === 'secret'));
+    }
+
     /** Copies saved settings over the config defaults. Called once per request. */
     public static function applyToConfig(): void
     {

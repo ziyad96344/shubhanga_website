@@ -116,6 +116,13 @@ class Shipments
             // The customer hears that it is packed; "shipped" follows when the courier scans it.
             Orders::setStatus($order, 'packed');
 
+            // The customer cancelled while the partner was answering: nothing may be collected.
+            if ($order->refresh()->status === 'cancelled') {
+                static::drop($order);
+
+                throw new RuntimeException('The order was cancelled while the parcel was being booked, so the parcel was cancelled too.');
+            }
+
             return $pickupDate ? static::askPickup($order, $partner, $pickupDate) : null;
         });
     }
@@ -138,21 +145,24 @@ class Shipments
     public static function cancel(Order $order): void
     {
         static::alone($order, function () use ($order) {
-            $order->refresh();
-            if (! $order->courier_provider) {
-                return;
+            if ($order->refresh()->courier_provider) {
+                static::drop($order);
             }
-
-            $partner = static::partner($order->courier_provider);
-            $partner->cancel($order);
-            $order->log(trim("Parcel cancelled: {$partner->name()} {$order->tracking_number}"));
-            $order->update([
-                'courier_provider' => null, 'courier_order_id' => null, 'courier_shipment_id' => null, 'courier_status' => null,
-                'courier_pickup_at' => null, 'courier_synced_at' => null, 'expected_delivery_at' => null,
-                'courier' => null, 'tracking_number' => null, 'tracking_url' => null,
-                'courier_attempt' => $order->courier_attempt + 1,
-            ]);
         });
+    }
+
+    /** Cancels at the partner and forgets its numbers. Only inside alone(). */
+    private static function drop(Order $order): void
+    {
+        $partner = static::partner($order->courier_provider);
+        $partner->cancel($order);
+        $order->log(trim("Parcel cancelled: {$partner->name()} {$order->tracking_number}"));
+        $order->update([
+            'courier_provider' => null, 'courier_order_id' => null, 'courier_shipment_id' => null, 'courier_status' => null,
+            'courier_pickup_at' => null, 'courier_synced_at' => null, 'expected_delivery_at' => null,
+            'courier' => null, 'tracking_number' => null, 'tracking_url' => null,
+            'courier_attempt' => $order->courier_attempt + 1,
+        ]);
     }
 
     /** The order was cancelled: its parcel goes too. If the partner refuses, staff see it on the order. */

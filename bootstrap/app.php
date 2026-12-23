@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\StoreOpen;
+use App\Models\Setting;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->preventRequestForgery(except: ['webhooks/razorpay', 'webhooks/courier']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A form with a mistake is remembered in the session; the secrets on it are not.
+        $exceptions->dontFlash(Setting::secrets());
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

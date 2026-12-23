@@ -120,7 +120,7 @@ class Orders
             return null;
         }
         if (! $order->canMoveTo($status)) {
-            return 'Order '.$order->number.' is '.strtolower($order->statusLabel()).', so it cannot be moved to '.strtolower(Order::STATUS_LABELS[$status] ?? $status).'.';
+            return static::cannotMove($order, $status);
         }
 
         if ($status === 'cancelled') {
@@ -133,42 +133,61 @@ class Orders
             return null;
         }
 
-        $updates = ['status' => $status];
-        if (in_array($status, ['shipped', 'out_for_delivery', 'delivered'], true) && ! $order->shipped_at) {
-            $updates['shipped_at'] = now();
-        }
-        if ($status === 'delivered') {
-            $updates['delivered_at'] = now();
-            if ($order->payment_method === 'cod' && $order->payment_status !== 'refunded') {
-                $updates['payment_status'] = 'paid';
-                $updates['paid_at'] = now();
+        // Judged on the locked row: the customer may have cancelled since this order was read.
+        $problem = DB::transaction(function () use ($order, $status) {
+            $order->setRawAttributes(Order::whereKey($order->getKey())->lockForUpdate()->firstOrFail()->getAttributes(), true);
+            $was = $order->status;
+            if (! $order->canMoveTo($status)) {
+                return static::cannotMove($order, $status);
             }
-        }
 
-        if ($was === 'cancelled') {
-            // A refunded order has had its money sent back: reopening it would ship books nobody paid for.
-            if ($order->payment_status === 'refunded' || $order->razorpay_refund_id) {
-                return 'Order '.$order->number.' was refunded, so it cannot be reopened. Ask the customer to place a new order.';
+            $updates = ['status' => $status];
+            if (in_array($status, ['shipped', 'out_for_delivery', 'delivered'], true) && ! $order->shipped_at) {
+                $updates['shipped_at'] = now();
             }
-            try {
-                DB::transaction(function () use ($order) {
-                    foreach ($order->items as $item) {
-                        if ($book = Book::where('slug', $item->slug)->lockForUpdate()->first()) {
-                            Stock::take($book, $item->qty, $order->number);
+            if ($status === 'delivered') {
+                $updates['delivered_at'] = now();
+                if ($order->payment_method === 'cod' && $order->payment_status !== 'refunded') {
+                    $updates['payment_status'] = 'paid';
+                    $updates['paid_at'] = now();
+                }
+            }
+
+            if ($was === 'cancelled') {
+                // A refunded order has had its money sent back: reopening it would ship books nobody paid for.
+                if ($order->payment_status === 'refunded' || $order->razorpay_refund_id) {
+                    return 'Order '.$order->number.' was refunded, so it cannot be reopened. Ask the customer to place a new order.';
+                }
+                try {
+                    DB::transaction(function () use ($order) {
+                        foreach ($order->items as $item) {
+                            if ($book = Book::where('slug', $item->slug)->lockForUpdate()->first()) {
+                                Stock::take($book, $item->qty, $order->number);
+                            }
                         }
-                    }
-                });
-            } catch (OutOfStock $e) {
-                return 'Order '.$order->number.' cannot be reopened: '.$e->getMessage();
+                    });
+                } catch (OutOfStock $e) {
+                    return 'Order '.$order->number.' cannot be reopened: '.$e->getMessage();
+                }
+                $updates['cancelled_at'] = null;
+                $updates['cancel_reason'] = null;
             }
-            $updates['cancelled_at'] = null;
-            $updates['cancel_reason'] = null;
+
+            $order->update($updates);
+
+            return null;
+        });
+
+        if (! $problem) {
+            static::notifyStatus($order);
         }
 
-        $order->update($updates);
-        static::notifyStatus($order);
+        return $problem;
+    }
 
-        return null;
+    private static function cannotMove(Order $order, string $status): string
+    {
+        return 'Order '.$order->number.' is '.strtolower($order->statusLabel()).', so it cannot be moved to '.strtolower(Order::STATUS_LABELS[$status] ?? $status).'.';
     }
 
     /** Refund of an online payment through Razorpay, in full or for some rupees. Records it on the order. */

@@ -67,7 +67,9 @@ abstract class Courier
 
     protected function fail(Response $response, ?string $reason, string $fallback): never
     {
-        Log::warning($this->name().' refused a request', ['status' => $response->status(), 'body' => mb_substr($response->body(), 0, 1500)]);
+        // Their answer can repeat the customer's address, so only the reason is kept, without phone numbers and emails.
+        $masked = preg_replace(['/[^\s@]+@[^\s@]+/', '/\d{10,}/'], ['[email]', '[number]'], (string) $reason);
+        Log::warning($this->name().' refused a request', ['status' => $response->status(), 'path' => $response->effectiveUri()?->getPath(), 'reason' => mb_substr($masked, 0, 300)]);
 
         throw new RuntimeException($this->name().': '.(filled($reason) ? mb_substr(strip_tags($reason), 0, 300) : $fallback));
     }

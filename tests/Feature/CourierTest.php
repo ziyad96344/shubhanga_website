@@ -9,11 +9,13 @@ use App\Models\Book;
 use App\Models\Order;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Orders;
 use App\Support\Shipments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as Sent;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -65,6 +67,10 @@ class CourierTest extends TestCase
 
         $box = ['courier_packing_grams' => 100, 'courier_length' => 30, 'courier_breadth' => 24, 'courier_height' => 6];
         $this->put(route('admin.courier.update'), $box + ['courier_provider' => 'delhivery'])->assertSessionHasErrors(['delhivery_token', 'delhivery_pickup'])->assertSessionDoesntHaveErrors('shiprocket_email');
+        // A mistake elsewhere on the form must not leave the token in the session.
+        $this->put(route('admin.courier.update'), $box + ['courier_provider' => 'delhivery', 'delhivery_token' => 'very-secret'])->assertSessionHasErrors('delhivery_pickup');
+        $this->assertArrayNotHasKey('delhivery_token', session()->getOldInput());
+        $this->assertContains('razorpay_secret', Setting::secrets());
         $good = $box + ['courier_provider' => 'delhivery', 'delhivery_token' => 'very-secret', 'delhivery_pickup' => 'Store'];
         $this->put(route('admin.courier.update'), $good)->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('settings', ['value' => 'very-secret']);
@@ -112,6 +118,9 @@ class CourierTest extends TestCase
         // Rupees as they are, never paise.
         Http::assertSent(fn (Sent $r) => str_ends_with($r->url(), '/orders/create/adhoc') && $r['payment_method'] === 'COD' && $r['sub_total'] == 589
             && $r['order_items'][0]['selling_price'] == 270 && $r['weight'] == 0.6 && $r['billing_phone'] === '9876543210');
+
+        $this->assertStringNotContainsString('jwt', (string) Cache::get('shiprocket_token'));
+        $this->assertCount(1, Http::recorded(fn (Sent $r) => str_ends_with($r->url(), '/auth/login')));
 
         $this->get(route('admin.orders.edit', $order))->assertForbidden();
         $this->get(route('admin.orders.show', $order))->assertOk()->assertSee('SR99');
@@ -200,6 +209,41 @@ class CourierTest extends TestCase
             $this->assertSame(['cancelled', $refuse ? 'DL2' : null], [$order->refresh()->status, $order->tracking_number]);
             $this->assertSame($refuse, $order->events()->where('text', 'like', 'Parcel NOT cancelled%')->exists());
         }
+    }
+
+    public function test_a_customer_cancelling_during_the_booking_wins(): void
+    {
+        $this->connect('delhivery');
+        $order = $this->order();
+        Http::fake([
+            '*/api/cmu/create.json' => function () use ($order) {
+                Orders::cancel(Order::find($order->id), 'Ordered by mistake');
+
+                return Http::response(['packages' => [['waybill' => 'DL3', 'status' => 'Success']]]);
+            },
+            '*/api/p/edit' => Http::response(['status' => true]),
+        ]);
+
+        $this->book($order, 'delhivery')->assertSessionHas('error', fn ($e) => str_contains($e, 'cancelled while'));
+        $this->assertSame(['cancelled', null], [$order->refresh()->status, $order->tracking_number]);
+        Http::assertSent(fn (Sent $r) => str_ends_with($r->url(), '/api/p/edit'));
+        Http::assertNotSent(fn (Sent $r) => str_ends_with($r->url(), '/fm/request/new/'));
+
+        // An old copy of the order cannot bring it back either.
+        $stale = $this->order();
+        Order::find($stale->id)->update(['status' => 'cancelled']);
+        $this->assertNotNull(Orders::setStatus($stale, 'packed'));
+        $this->assertSame('cancelled', $stale->fresh()->status);
+    }
+
+    public function test_a_refusal_is_logged_without_the_customers_details(): void
+    {
+        $this->connect('delhivery');
+        Log::spy();
+        Http::fake(['*/api/cmu/create.json' => Http::response(['packages' => [['status' => 'Fail', 'remarks' => ['Bad phone 9876543210 for asha@example.com'], 'name' => 'Asha Rao']]])]);
+        $this->book($this->order(), 'delhivery')->assertSessionHas('error');
+        Log::shouldHaveReceived('warning')->withArgs(fn ($message, $context) => str_contains($context['reason'], 'Bad phone')
+            && ! preg_match('/9876543210|asha@|Asha Rao/', json_encode($context)))->once();
     }
 
     public function test_an_order_only_moves_forwards(): void

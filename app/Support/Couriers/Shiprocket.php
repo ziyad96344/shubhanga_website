@@ -5,6 +5,7 @@ namespace App\Support\Couriers;
 use App\Models\Order;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use RuntimeException;
 
 /** https://apidocs.shiprocket.in. There is no test mode: an AWB is charged to the wallet. */
@@ -221,7 +222,11 @@ class Shiprocket extends Courier
 
     protected function token(): string
     {
-        return Cache::remember(self::TOKEN, now()->addDays(8), function () {
+        // Encrypted like the password it came from: the cache is a plain table or file.
+        $saved = Cache::get(self::TOKEN);
+        $token = $saved ? rescue(fn () => Crypt::decryptString($saved), null, report: false) : null;
+
+        if (! $token) {
             $response = $this->call(fn () => $this->http()->post(self::API.'/auth/login', [
                 'email' => config('services.courier.shiprocket_email'), 'password' => config('services.courier.shiprocket_password'),
             ]));
@@ -230,8 +235,11 @@ class Shiprocket extends Courier
                 $this->fail($response, null, 'The sign-in was refused. In the Shiprocket panel make an API user (Settings, API) and type that email and password in Settings, Courier partner.');
             }
 
-            return $response->json('token');
-        });
+            $token = (string) $response->json('token');
+            Cache::put(self::TOKEN, Crypt::encryptString($token), now()->addDays(8));
+        }
+
+        return $token;
     }
 
     protected function reason(Response $response): ?string
