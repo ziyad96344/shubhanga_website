@@ -49,6 +49,7 @@
                     <option value="">With ticked orders…</option>
                     <option value="packed">Mark packed</option>
                     <option value="shipped">Mark shipped</option>
+                    <option value="out_for_delivery">Mark out for delivery</option>
                     <option value="delivered">Mark delivered</option>
                     <option value="invoice">Print invoices</option>
                     <option value="slip">Print packing slips</option>
@@ -79,9 +80,18 @@
                                     {{ ['cod' => 'COD', 'manual' => 'To store'][$order->payment_method] ?? 'Online' }}
                                     <div><span class="badge {{ $order->payment_status === 'paid' ? 'badge--ok' : ($order->payment_status === 'failed' ? 'badge--brand' : 'badge--muted') }}">{{ ucfirst($order->payment_status) }}</span></div>
                                 </td>
-                                <td>@include('admin.partials.order-status', ['status' => $order->status])</td>
+                                <td>@include('admin.partials.order-status', ['status' => $order->status])
+                                    @if ($order->isTravelling() && $order->courier_status)<div class="muted">{{ $order->courier_status }}</div>@endif</td>
                                 <td class="num strong">₹{{ number_format($order->total) }}</td>
-                                <td><div class="row-actions"><a href="{{ route('admin.orders.show', $order) }}" class="icon-btn" title="Open"><x-admin.icon name="arrow-right" size="15" /></a></div></td>
+                                <td><div class="row-actions">
+                                    @if (\App\Models\Order::NEXT[$order->status] ?? [])
+                                        <button type="button" class="icon-btn" title="Change status" aria-label="Change status of {{ $order->number }}" data-status-open="{{ json_encode([
+                                            'number' => $order->number, 'url' => route('admin.orders.update', $order), 'parcel' => (bool) $order->courier_provider,
+                                            'next' => collect(\App\Models\Order::NEXT[$order->status])->mapWithKeys(fn ($s) => [$s => $order->status === 'cancelled' ? 'Open again' : \App\Models\Order::STATUS_LABELS[$s]]),
+                                            'courier' => $order->courier, 'tracking_number' => $order->tracking_number, 'tracking_url' => $order->tracking_url,
+                                        ]) }}"><x-admin.icon name="edit" size="15" /></button>
+                                    @endif
+                                    <a href="{{ route('admin.orders.show', $order) }}" class="icon-btn" title="Open"><x-admin.icon name="arrow-right" size="15" /></a></div></td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -90,4 +100,24 @@
         @endif
         @include('admin.partials.pager', ['paginator' => $orders])
     </section>
+
+    {{-- One box for every row; admin.js fills it from the button that was pressed. --}}
+    <dialog data-status-box class="card" style="width: min(440px, calc(100vw - 32px)); margin: auto;">
+        <form method="post" class="card-pad form" data-once="Saving…">
+            @csrf @method('patch')
+            <h2 style="font-family: var(--display); font-size: 1.35rem;">Order <em style="color: var(--brand);" data-status-number></em></h2>
+            <div class="field">
+                <label for="q-status">Move to</label>
+                <select id="q-status" name="status" class="select" required></select>
+            </div>
+            <fieldset data-status-courier style="border: 0; margin: 0; padding: 0; display: grid; gap: 14px;">
+                <div class="field"><label for="q-courier">Courier</label><input id="q-courier" name="courier" class="input" maxlength="60" list="couriers" placeholder="e.g. DTDC"></div>
+                <div class="field"><label for="q-number">Tracking number</label><input id="q-number" name="tracking_number" class="input" maxlength="100"></div>
+                <div class="field"><label for="q-url">Tracking link</label><input id="q-url" type="url" name="tracking_url" class="input" maxlength="255" placeholder="https://"></div>
+            </fieldset>
+            <datalist id="couriers">@foreach (\App\Http\Controllers\Admin\OrderController::COURIERS as $name)<option value="{{ $name }}">@endforeach</datalist>
+            <small class="muted">The customer gets an email. Cancelling puts the stock back, refunds online payments and cancels a booked parcel.</small>
+            <div class="form-actions"><button type="submit" class="btn btn--sm">Save</button><button type="button" class="btn btn--ghost btn--sm" data-status-close>Close</button></div>
+        </form>
+    </dialog>
 @endsection

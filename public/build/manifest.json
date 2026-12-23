@@ -106,7 +106,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-Cxq34SBG.css",
+    "file": "assets/app-BvPxB5sB.css",
     "name": "app",
     "names": [
       "app.css"
@@ -115,7 +115,7 @@
     "isEntry": true
   },
   "resources/css/cbse.css": {
-    "file": "assets/cbse-DwWatKqX.css",
+    "file": "assets/cbse-CiVxBhyD.css",
     "name": "cbse",
     "names": [
       "cbse.css"
@@ -124,7 +124,7 @@
     "isEntry": true
   },
   "resources/js/admin.js": {
-    "file": "assets/admin-B5nOlBeK.js",
+    "file": "assets/admin-CKT5gMZF.js",
     "name": "admin",
     "src": "resources/js/admin.js",
     "isEntry": true

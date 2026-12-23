@@ -25,6 +25,7 @@
                     <p class="text-lg font-bold">{{ $order->payment_method === 'cod' && ! $order->isPaid() ? 'COLLECT ₹'.number_format($order->total) : ($order->isPaid() ? 'PREPAID' : 'PAYMENT DUE TO STORE') }}</p>
                     <p class="text-right text-sm">{{ $order->items->sum('qty') }} {{ Str::plural('book', $order->items->sum('qty')) }}@if ($order->tracking_number)<br>{{ $order->courier }} {{ $order->tracking_number }}@endif</p>
                 </div>
+                @isset($barcode)<img src="{{ $barcode }}" alt="{{ $order->tracking_number }}" class="mx-auto mt-3 h-24">@endisset
                 <p class="mt-3 text-xs">If not delivered, return to: {{ config('site.full_name') }}, {{ config('site.contact.address') }}. {{ config('site.contact.phones.1.number') }}</p>
             </section>
         @else

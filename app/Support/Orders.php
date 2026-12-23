@@ -6,7 +6,9 @@ use App\Mail\NewOrderAlert;
 use App\Mail\OrderPlaced;
 use App\Mail\OrderStatusUpdated;
 use App\Models\Book;
+use App\Models\Coupon;
 use App\Models\Order;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -84,7 +86,7 @@ class Orders
                 Stock::giveBack($item, $item->qty, 'Order '.$order->number.' cancelled');
             }
             if ($order->coupon_code) {
-                \App\Models\Coupon::where('code', $order->coupon_code)->where('used_count', '>', 0)->decrement('used_count');
+                Coupon::where('code', $order->coupon_code)->where('used_count', '>', 0)->decrement('used_count');
             }
 
             return true;
@@ -99,6 +101,8 @@ class Orders
         if ($order->isPaid() && $order->payment_method === 'online') {
             static::refund($order);
         }
+
+        Shipments::cancelWithOrder($order);
 
         if ($notify) {
             static::notifyStatus($order);
@@ -115,6 +119,9 @@ class Orders
         if ($status === $was) {
             return null;
         }
+        if (! $order->canMoveTo($status)) {
+            return 'Order '.$order->number.' is '.strtolower($order->statusLabel()).', so it cannot be moved to '.strtolower(Order::STATUS_LABELS[$status] ?? $status).'.';
+        }
 
         if ($status === 'cancelled') {
             // Books that came back through a return are already in stock.
@@ -127,7 +134,7 @@ class Orders
         }
 
         $updates = ['status' => $status];
-        if ($status === 'shipped' && ! $order->shipped_at) {
+        if (in_array($status, ['shipped', 'out_for_delivery', 'delivered'], true) && ! $order->shipped_at) {
             $updates['shipped_at'] = now();
         }
         if ($status === 'delivered') {
@@ -212,7 +219,9 @@ class Orders
             'shipped' => 'Your order is on its way'.($order->courier ? ' with '.$order->courier : '').'.'
                 .($order->tracking_number ? ' Tracking number: '.$order->tracking_number.'.' : '')
                 .($order->tracking_url ? ' Follow it here: '.$order->tracking_url : ''),
-            'delivered' => 'Your order has been delivered. Thank you for choosing Shubhanga.',
+            'out_for_delivery' => 'Your order is out for delivery and should reach you today.'
+                .($order->payment_method === 'cod' && ! $order->isPaid() ? ' Please keep ₹'.number_format($order->total).' ready to pay on delivery.' : ''),
+            'delivered' => 'Your order has been delivered. Thank you for choosing Shubhanga. Your invoice is attached.',
             'cancelled' => 'Your order has been cancelled.'.match ($order->payment_status) {
                 'refunded' => ' A refund of ₹'.number_format($order->refunded_amount).' has been started and reaches your account in 5 to 7 working days.',
                 'paid' => ' Your refund will reach you in 5 to 7 working days.',
@@ -227,7 +236,7 @@ class Orders
     }
 
     /** Any email to the customer of an order. A mail problem never breaks the change itself. */
-    public static function notify(Order $order, \Illuminate\Mail\Mailable $mail): void
+    public static function notify(Order $order, Mailable $mail): void
     {
         // Orders entered by the store may have no email.
         if ($order->email) {

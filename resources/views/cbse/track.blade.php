@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 {{-- Track order in the CBSE page's look. Same lookup as the main site: order number and mobile number. --}}
 @php
-    $steps = ['placed', 'packed', 'shipped', 'delivered'];
+    $steps = \App\Models\Order::STEPS;
     $reached = $order ? array_search($order->status, $steps, true) : false;
     $wa = 'https://wa.me/'.$whatsapp.'?text='.rawurlencode($order ? 'Hi, I have a question about my order '.$order->number.'.' : 'Hi, I need help tracking my Smart Scores order.');
     $field = 'w-full rounded-xl border border-ink/15 bg-white px-4 py-3.5 text-base outline-none transition placeholder:text-ink-soft/50 focus:border-brand focus:ring-4 focus:ring-brand/10 aria-invalid:border-brand aria-invalid:bg-brand/[.03]';
@@ -82,7 +82,7 @@
                         </div>
                     @else
                         <p class="text-sm text-ink-soft">Status: <strong class="font-semibold text-ink">{{ $order->statusLabel() }}</strong></p>
-                        <ol class="mt-5 grid grid-cols-4">
+                        <ol class="mt-5 grid grid-cols-5">
                             @foreach ($steps as $i => $step)
                                 @php($done = $reached !== false && $i <= $reached)
                                 @php($now = $reached === $i && $step !== 'delivered')
@@ -103,7 +103,8 @@
                                 </li>
                             @endforeach
                         </ol>
-                        @if ($order->tracking_number && in_array($order->status, ['shipped', 'delivered'], true))
+                        @if ($order->expected_delivery_at && $order->isTravelling())<p class="mt-5 text-sm">Expected by <strong>{{ $order->expected_delivery_at->format('l, j F') }}</strong></p>@endif
+                        @if ($order->tracking_number && in_array($order->status, ['shipped', 'out_for_delivery', 'delivered'], true))
                             <p class="mt-5 rounded-2xl bg-cream px-4 py-3 text-sm">
                                 {{ $order->courier ?: 'Courier' }} tracking number: <strong class="font-mono">{{ $order->tracking_number }}</strong>
                                 @if ($order->tracking_url)

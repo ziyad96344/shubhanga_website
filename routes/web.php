@@ -4,34 +4,37 @@ use App\Http\Controllers\Account\AccountController;
 use App\Http\Controllers\Account\AuthController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\BookController;
-use App\Http\Controllers\RazorpayWebhookController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\CbseController;
 use App\Http\Controllers\CheckoutController;
-use App\Http\Controllers\OrderController;
+use App\Http\Controllers\CourierWebhookController;
 use App\Http\Controllers\EnquiryController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\RazorpayWebhookController;
+use App\Models\Content;
 use Illuminate\Support\Facades\Route;
 
 // cbse.shubhanga.co.in opens the CBSE landing page at its root. It runs the
 // same app, so checkout, orders and payment work there as on the main site.
 if ($cbseDomain = config('site.cbse.domain')) {
     Route::domain($cbseDomain)->group(function () {
-        Route::get('/', [\App\Http\Controllers\CbseController::class, 'show'])->name('cbse.home');
+        Route::get('/', [CbseController::class, 'show'])->name('cbse.home');
     });
 }
 
 Route::view('/', 'home')->name('home');
 
 // CBSE ad landing page, also at the root of cbse.shubhanga.co.in (above).
-Route::get('/cbse', [\App\Http\Controllers\CbseController::class, 'show'])->name('cbse.landing');
-Route::get('/cbse/books/{slug}', [\App\Http\Controllers\CbseController::class, 'book'])->name('cbse.book');
-Route::get('/cbse/track', [\App\Http\Controllers\CbseController::class, 'trackForm'])->name('cbse.track');
-Route::post('/cbse/track', [\App\Http\Controllers\CbseController::class, 'track'])->middleware('throttle:10,1')->name('cbse.track.submit');
-Route::get('/cbse/checkout/{slug}', [\App\Http\Controllers\CbseController::class, 'checkout'])->name('cbse.checkout');
-Route::post('/cbse/quote', [\App\Http\Controllers\CbseController::class, 'quote'])->middleware('throttle:120,1')->name('cbse.quote');
-Route::post('/cbse/order', [\App\Http\Controllers\CbseController::class, 'order'])->middleware('throttle:10,1')->name('cbse.order');
-Route::post('/cbse/cart', [\App\Http\Controllers\CbseController::class, 'cart'])->middleware('throttle:120,1')->name('cbse.cart');
-Route::post('/cbse/review', [\App\Http\Controllers\CbseController::class, 'review'])->middleware('throttle:cbse-review')->name('cbse.review');
+Route::get('/cbse', [CbseController::class, 'show'])->name('cbse.landing');
+Route::get('/cbse/books/{slug}', [CbseController::class, 'book'])->name('cbse.book');
+Route::get('/cbse/track', [CbseController::class, 'trackForm'])->name('cbse.track');
+Route::post('/cbse/track', [CbseController::class, 'track'])->middleware('throttle:10,1')->name('cbse.track.submit');
+Route::get('/cbse/checkout/{slug}', [CbseController::class, 'checkout'])->name('cbse.checkout');
+Route::post('/cbse/quote', [CbseController::class, 'quote'])->middleware('throttle:120,1')->name('cbse.quote');
+Route::post('/cbse/order', [CbseController::class, 'order'])->middleware('throttle:10,1')->name('cbse.order');
+Route::post('/cbse/cart', [CbseController::class, 'cart'])->middleware('throttle:120,1')->name('cbse.cart');
+Route::post('/cbse/review', [CbseController::class, 'review'])->middleware('throttle:cbse-review')->name('cbse.review');
 
 // Catalogue
 Route::get('/books', [BookController::class, 'index'])->name('books.index');
@@ -60,6 +63,7 @@ Route::post('/checkout/pay/{number}', [CheckoutController::class, 'verify'])->mi
 Route::post('/checkout/pay/{number}/failed', [CheckoutController::class, 'failed'])->name('checkout.failed');
 Route::post('/checkout/pay/{number}/cod', [CheckoutController::class, 'switchToCod'])->middleware('throttle:10,1')->name('checkout.cod');
 Route::post('/webhooks/razorpay', RazorpayWebhookController::class)->name('webhooks.razorpay');
+Route::post('/webhooks/courier', CourierWebhookController::class)->middleware('throttle:240,1')->name('webhooks.courier');
 Route::get('/orders/{number}', [OrderController::class, 'show'])->name('orders.show');
 Route::get('/track-order', [OrderController::class, 'trackForm'])->name('orders.track');
 Route::post('/track-order', [OrderController::class, 'track'])->middleware('throttle:10,1')->name('orders.track.submit');
@@ -173,6 +177,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::put('orders/{order}', [Admin\OrderController::class, 'update'])->name('orders.change');
             Route::patch('orders/{order}', [Admin\OrderController::class, 'updateStatus'])->name('orders.update');
             Route::post('orders/{order}/refund', [Admin\OrderController::class, 'refund'])->name('orders.refund');
+            Route::post('orders/{order}/invoice', [Admin\OrderController::class, 'emailInvoice'])->middleware('throttle:20,1')->name('orders.invoice.email');
+            Route::post('orders/{order}/parcel', [Admin\ShipmentController::class, 'store'])->name('orders.parcel');
+            Route::delete('orders/{order}/parcel', [Admin\ShipmentController::class, 'destroy'])->name('orders.parcel.cancel');
+            Route::post('orders/{order}/parcel/sync', [Admin\ShipmentController::class, 'sync'])->name('orders.parcel.sync');
+            Route::get('orders/{order}/parcel/label', [Admin\ShipmentController::class, 'label'])->name('orders.parcel.label');
 
             Route::get('returns', [Admin\ReturnController::class, 'index'])->name('returns.index');
             Route::patch('returns/{return}', [Admin\ReturnController::class, 'update'])->name('returns.update');
@@ -206,7 +215,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         });
 
         // Pages, blog, menus, FAQ ... and shipping zones. The controller checks the area: it depends on the kind.
-        Route::controller(Admin\ContentController::class)->prefix('content/{kind}')->name('content.')->whereIn('kind', array_keys(\App\Models\Content::KINDS))->group(function () {
+        Route::controller(Admin\ContentController::class)->prefix('content/{kind}')->name('content.')->whereIn('kind', array_keys(Content::KINDS))->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('create', 'create')->name('create');
             Route::post('/', 'store')->name('store');
@@ -222,6 +231,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('settings', [Admin\SettingsController::class, 'index'])->name('settings');
             Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
             Route::post('settings/test-mail', [Admin\SettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.test-mail');
+            Route::get('courier', [Admin\SettingsController::class, 'courier'])->name('courier');
+            Route::put('courier', [Admin\SettingsController::class, 'updateCourier'])->name('courier.update');
+            Route::post('courier/test', [Admin\SettingsController::class, 'testCourier'])->middleware('throttle:10,1')->name('courier.test');
         });
 
         Route::middleware('admin:owner')->group(function () {

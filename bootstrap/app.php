@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\AdminMiddleware;
+use App\Http\Middleware\StoreOpen;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,10 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Admin pages send guests to the admin login; everything else to the customer login.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin', 'admin/*') ? route('admin.login') : route('login'));
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->isStaff() ? route('admin.dashboard') : route('account.dashboard'));
-        $middleware->web(append: [\App\Http\Middleware\StoreOpen::class]);
-        $middleware->alias(['admin' => \App\Http\Middleware\AdminMiddleware::class]);
-        // Razorpay signs webhooks itself; it cannot send a CSRF token.
-        $middleware->preventRequestForgery(except: ['webhooks/razorpay']);
+        $middleware->web(append: [StoreOpen::class]);
+        $middleware->alias(['admin' => AdminMiddleware::class]);
+        // Razorpay and the couriers prove themselves; they cannot send a CSRF token.
+        $middleware->preventRequestForgery(except: ['webhooks/razorpay', 'webhooks/courier']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

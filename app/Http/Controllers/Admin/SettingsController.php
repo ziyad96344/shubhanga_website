@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Support\Couriers\Shiprocket;
 use App\Support\Files;
 use App\Support\Images;
 use App\Support\Razorpay;
+use App\Support\Shipments;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
@@ -32,6 +34,9 @@ class SettingsController extends Controller
         'about' => 'About page',
     ];
 
+    /** Shown on its own page, Admin > Courier partner. */
+    public const COURIER_GROUPS = ['courier' => 'Courier partner'];
+
     /** Shown on its own page, for the owner only. */
     public const CODE_GROUPS = ['code' => 'Code on every page'];
 
@@ -48,6 +53,11 @@ class SettingsController extends Controller
     public function code()
     {
         return $this->page(self::CODE_GROUPS, 'Header and footer code', 'admin.code.update');
+    }
+
+    public function courier()
+    {
+        return $this->page(self::COURIER_GROUPS, 'Courier partner', 'admin.courier.update');
     }
 
     private function page(array $groups, string $title, string $saveTo)
@@ -85,6 +95,31 @@ class SettingsController extends Controller
         return $this->save($request, self::CODE_GROUPS);
     }
 
+    public function updateCourier(Request $request)
+    {
+        $response = $this->save($request, self::COURIER_GROUPS);
+        Shiprocket::forgetToken(); // it belongs to the account that was saved before
+
+        return $response;
+    }
+
+    /** Signs in to the saved courier account; books nothing. */
+    public function testCourier()
+    {
+        $key = config('services.courier.provider');
+        if (! isset(Shipments::available()[$key])) {
+            return back()->with('error', 'Choose a courier partner and save its details first.');
+        }
+
+        try {
+            Shipments::partner($key)->check();
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', Shipments::partner($key)->name().' is connected. You can book parcels from the order page.');
+    }
+
     private function save(Request $request, array $groups)
     {
         $definitions = array_intersect_key(Setting::DEFINITIONS, $groups);
@@ -115,7 +150,23 @@ class SettingsController extends Controller
             $rules['mail_port'] = ['nullable', 'integer', 'min:1', 'max:65535'];
         }
 
+        if (isset($groups['courier'])) {
+            foreach (['shiprocket' => ['shiprocket_email', 'shiprocket_password', 'shiprocket_pickup'], 'delhivery' => ['delhivery_token', 'delhivery_pickup']] as $partner => $keys) {
+                foreach ($keys as $key) {
+                    // A saved secret is never sent back to the form, so an empty field is fine then.
+                    $saved = $definitions['courier'][$key][1] === 'secret' && filled(config($definitions['courier'][$key][2])) && ! $request->boolean("clear_{$key}");
+                    if (! $saved) {
+                        array_unshift($rules[$key], 'required_if:courier_provider,'.$partner);
+                    }
+                }
+            }
+            $rules['courier_packing_grams'] = ['required', 'integer', 'min:0', 'max:5000'];
+            $rules['courier_length'] = $rules['courier_breadth'] = $rules['courier_height'] = ['required', 'integer', 'min:1', 'max:200'];
+        }
+
         $data = $request->validate($rules, [
+            'shiprocket_*.required_if' => 'Shiprocket needs this.',
+            'delhivery_*.required_if' => 'Delhivery needs this.',
             'razorpay_key.regex' => 'A Razorpay Key ID starts with rzp_test_ or rzp_live_.',
             'ga_id.regex' => 'It looks like G-XXXXXXXXXX or AW-XXXXXXXXX.',
             'pixel_id.regex' => 'A Pixel ID has only numbers.',
@@ -162,7 +213,7 @@ class SettingsController extends Controller
         $to = $request->validate(['to' => ['required', 'email']])['to'];
 
         try {
-            Mail::raw("This is a test email from the ".config('site.full_name', config('site.name'))." admin panel.\n\nIf you can read this, emails from the website (enquiries, orders, password resets) will be delivered.", function ($message) use ($to) {
+            Mail::raw('This is a test email from the '.config('site.full_name', config('site.name'))." admin panel.\n\nIf you can read this, emails from the website (enquiries, orders, password resets) will be delivered.", function ($message) use ($to) {
                 $message->to($to)->subject('Test email from '.config('site.name'));
             });
         } catch (\Throwable $e) {

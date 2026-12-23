@@ -5,17 +5,22 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Controller;
 use App\Mail\Notice;
+use App\Mail\OrderInvoice;
 use App\Models\Book;
 use App\Models\Order;
 use App\Models\User;
+use App\Support\Catalog;
 use App\Support\Csv;
+use App\Support\Invoice;
 use App\Support\Orders;
 use App\Support\OutOfStock;
+use App\Support\Shipments;
 use App\Support\Shipping;
 use App\Support\Stock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
@@ -27,6 +32,8 @@ class OrderController extends Controller
 
     public function index(Request $request)
     {
+        Shipments::refreshSome();
+
         return view('admin.orders.index', [
             'orders' => $this->filtered($request)->withCount('items')->latest()->paginate(20)->withQueryString(),
             'counts' => Order::selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status'),
@@ -67,7 +74,11 @@ class OrderController extends Controller
         $order->load('items', 'user', 'events.user', 'returns');
         $order->returns->each->setRelation('order', $order);
 
-        return view('admin.orders.show', compact('order'));
+        return view('admin.orders.show', [
+            'order' => $order,
+            'partners' => Shipments::available(),
+            'weight' => $order->canBeShipped() ? Shipments::weight($order) : null,
+        ]);
     }
 
     public function updateStatus(Request $request, Order $order)
@@ -89,6 +100,15 @@ class OrderController extends Controller
             return back()->with('error', 'This order was refunded, so it cannot be reopened. Ask the customer to place a new order.');
         }
 
+        // Checked before anything is saved, so a refused move changes nothing.
+        if ($data['status'] !== $was && ! $order->canMoveTo($data['status'])) {
+            return back()->with('error', 'An order that is '.strtolower($order->statusLabel()).' cannot be moved to '.strtolower(Order::STATUS_LABELS[$data['status']]).'.');
+        }
+
+        // The courier partner fills these in for a parcel booked with it.
+        if ($order->courier_provider) {
+            unset($data['courier'], $data['tracking_number'], $data['tracking_url']);
+        }
         $updates = array_intersect_key($data, ['courier' => 1, 'tracking_number' => 1, 'tracking_url' => 1, 'admin_notes' => 1]);
         if (! empty($data['payment_status']) && $data['payment_status'] !== $order->payment_status) {
             $updates['payment_status'] = $data['payment_status'];
@@ -119,7 +139,7 @@ class OrderController extends Controller
         $data = $request->validate([
             'ids' => ['required', 'array', 'max:100'],
             'ids.*' => ['integer'],
-            'action' => ['required', Rule::in(['packed', 'shipped', 'delivered', ...self::PRINTS])],
+            'action' => ['required', Rule::in(['packed', 'shipped', 'out_for_delivery', 'delivered', ...self::PRINTS])],
         ], ['ids.required' => 'Tick at least one order.']);
 
         if (in_array($data['action'], self::PRINTS, true)) {
@@ -129,19 +149,18 @@ class OrderController extends Controller
         $done = 0;
         $skipped = [];
         foreach (Order::with('items')->whereIn('id', $data['ids'])->get() as $order) {
-            // Unpaid and cancelled orders are left alone: they need a look one by one.
-            if (in_array($order->status, ['awaiting_payment', 'cancelled'], true)) {
+            // Orders that are unpaid, cancelled or already further along are left alone.
+            if (! $order->canMoveTo($data['action']) || Orders::setStatus($order, $data['action'])) {
                 $skipped[] = $order->number;
 
                 continue;
             }
-            Orders::setStatus($order, $data['action']);
             $done++;
         }
 
         $label = strtolower(Order::STATUS_LABELS[$data['action']]);
 
-        return back()->with($done ? 'success' : 'error', "{$done} ".str('order')->plural($done)." marked {$label}.".($skipped ? ' Not changed (unpaid or cancelled): '.implode(', ', $skipped).'.' : ''));
+        return back()->with($done ? 'success' : 'error', "{$done} ".str('order')->plural($done)." marked {$label}.".($skipped ? ' Not changed (unpaid, cancelled or already past this step): '.implode(', ', $skipped).'.' : ''));
     }
 
     public function print(Request $request, string $type)
@@ -151,7 +170,26 @@ class OrderController extends Controller
         $orders = Order::with('items')->whereIn('id', array_slice($ids, 0, 100))->oldest()->get();
         abort_if($orders->isEmpty(), 404);
 
-        return $type === 'invoice' ? view('account.orders.invoice', ['orders' => $orders]) : view('admin.orders.print', compact('orders', 'type'));
+        return $type === 'invoice'
+            ? Invoice::pdf($orders)->stream($orders->count() === 1 ? Invoice::filename($orders[0]) : 'Invoices-'.now()->format('Y-m-d').'.pdf')
+            : view('admin.orders.print', compact('orders', 'type'));
+    }
+
+    /** Sends the customer the invoice as it is now, for example after an order was changed. */
+    public function emailInvoice(Order $order)
+    {
+        if (! $order->email) {
+            return back()->with('error', 'This order has no email address.');
+        }
+
+        try {
+            Mail::to($order->email, $order->name)->send(new OrderInvoice($order));
+        } catch (\Throwable $e) {
+            return back()->with('error', 'The email could not be sent: '.str($e->getMessage())->limit(220));
+        }
+        $order->log('Invoice emailed to '.$order->email);
+
+        return back()->with('success', 'Invoice emailed to '.$order->email.'.');
     }
 
     public function create()
@@ -226,7 +264,7 @@ class OrderController extends Controller
 
     private function editable(Order $order): void
     {
-        abort_unless(in_array($order->status, ['awaiting_payment', 'placed', 'packed'], true), 403, 'This order has already left, so it cannot be changed.');
+        abort_unless($order->canBeEdited(), 403, 'This order has already left or its parcel is booked, so it cannot be changed.');
     }
 
     private function validated(Request $request, bool $withItems): array
@@ -277,7 +315,7 @@ class OrderController extends Controller
             }
             $order->items()->create([
                 'slug' => $book->slug, 'name' => $book->displayName(),
-                'meta' => \App\Support\Catalog::classLabel($book->class).', '.implode(', ', array_slice($book->boards ?: [], 0, 3)),
+                'meta' => Catalog::classLabel($book->class).', '.implode(', ', array_slice($book->boards ?: [], 0, 3)),
                 'image' => $book->image ?: '/images/books/placeholder.webp',
                 'price' => $book->currentPrice(), 'qty' => $qty, 'line_total' => $book->currentPrice() * $qty, 'bundle' => $bundle,
             ]);

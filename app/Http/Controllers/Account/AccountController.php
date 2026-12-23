@@ -4,12 +4,13 @@ namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Controller;
-use App\Models\Address;
 use App\Mail\Notice;
+use App\Models\Address;
 use App\Models\Order;
 use App\Models\OrderReturn;
 use App\Support\Cart;
 use App\Support\Catalog;
+use App\Support\Invoice;
 use App\Support\Orders;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,7 +33,7 @@ class AccountController extends Controller
             'recent' => $user->orders()->with('items')->latest()->take(3)->get(),
             'counts' => [
                 'orders' => $user->orders()->count(),
-                'active' => $user->orders()->whereIn('status', ['placed', 'packed', 'shipped'])->count(),
+                'active' => $user->orders()->whereIn('status', ['placed', 'packed', 'shipped', 'out_for_delivery'])->count(),
                 'addresses' => $user->addresses()->count(),
                 'wishlist' => $user->wishlist()->count(),
             ],
@@ -48,7 +49,7 @@ class AccountController extends Controller
 
         $filter = $request->query('filter');
         match ($filter) {
-            'active' => $query->whereIn('status', ['awaiting_payment', 'placed', 'packed', 'shipped']),
+            'active' => $query->whereIn('status', ['awaiting_payment', 'placed', 'packed', 'shipped', 'out_for_delivery']),
             'delivered' => $query->where('status', 'delivered'),
             'cancelled' => $query->where('status', 'cancelled'),
             default => null,
@@ -144,7 +145,7 @@ class AccountController extends Controller
         $order = $this->findOrder($request, $number);
         abort_if($order->status === 'awaiting_payment', 404);
 
-        return view('account.orders.invoice', ['order' => $order->load('items')]);
+        return Invoice::pdf($order)->stream(Invoice::filename($order));
     }
 
     private function findOrder(Request $request, string $number): Order

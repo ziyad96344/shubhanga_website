@@ -27,6 +27,38 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Forms that must not be sent twice, such as booking a parcel
+    document.querySelectorAll('form[data-once]').forEach((form) => {
+        form.addEventListener('submit', (e) => {
+            if (e.defaultPrevented) return;
+            const button = form.querySelector('button[type=submit]');
+            button.disabled = true;
+            button.textContent = form.dataset.once;
+        });
+    });
+
+    // Order list: change the status without opening the order
+    const box = document.querySelector('[data-status-box]');
+    if (box) {
+        const form = box.querySelector('form');
+        const courier = box.querySelector('[data-status-courier]');
+        const status = form.elements.status;
+        // A booked parcel has its numbers from the courier; a cancelled order needs none.
+        const show = () => (courier.hidden = courier.disabled = 'parcel' in box.dataset || ['cancelled', 'placed'].includes(status.value));
+        document.querySelectorAll('[data-status-open]').forEach((button) => button.addEventListener('click', () => {
+            const order = JSON.parse(button.dataset.statusOpen);
+            form.action = order.url;
+            box.querySelector('[data-status-number]').textContent = order.number;
+            status.replaceChildren(...Object.entries(order.next).map(([value, label]) => new Option(label, value)));
+            ['courier', 'tracking_number', 'tracking_url'].forEach((name) => (form.elements[name].value = order[name] ?? ''));
+            box.toggleAttribute('data-parcel', order.parcel);
+            show();
+            box.showModal();
+        }));
+        status.addEventListener('change', show);
+        box.querySelector('[data-status-close]').addEventListener('click', () => box.close());
+    }
+
     // Book pickers: typing a title and choosing it from the list adds a row
     document.querySelectorAll('[data-picker]').forEach((picker) => {
         const input = picker.querySelector('[data-picker-input]');

@@ -4,12 +4,15 @@
 @section('crumb', 'Orders')
 @section('heading')Order <em>{{ $order->number }}</em>@endsection
 @section('actions')
-    @if (in_array($order->status, ['awaiting_payment', 'placed', 'packed'], true))
+    @if ($order->canBeEdited())
         <a href="{{ route('admin.orders.edit', $order) }}" class="btn btn--ghost btn--sm"><x-admin.icon name="edit" size="14" /> Change</a>
     @endif
     @foreach (['invoice' => 'Invoice', 'slip' => 'Packing slip', 'label' => 'Label'] as $type => $label)
         <a href="{{ route('admin.orders.print', ['type' => $type, 'ids' => $order->id]) }}" target="_blank" class="btn btn--ghost btn--sm">{{ $label }}</a>
     @endforeach
+    @if ($order->email)
+        <form method="post" action="{{ route('admin.orders.invoice.email', $order) }}" data-confirm="Email the invoice to {{ $order->email }}?">@csrf<button type="submit" class="btn btn--ghost btn--sm">Email invoice</button></form>
+    @endif
     <a href="{{ route('admin.orders.index') }}" class="btn btn--ghost btn--sm"><x-admin.icon name="arrow-left" size="14" /> All orders</a>
 @endsection
 
@@ -77,17 +80,20 @@
         </div>
 
         <div class="sticky-side">
+            @include('admin.orders._parcel')
+
             <form method="post" action="{{ route('admin.orders.update', $order) }}" class="card card-pad form">
                 @csrf @method('patch')
                 <h2 style="font-family: var(--display); font-size: 1.35rem;">Update <em style="color: var(--brand);">order</em></h2>
                 <div class="field">
                     <label for="status">Status</label>
                     <select id="status" name="status" class="select">
-                        @foreach (\App\Models\Order::STATUS_LABELS as $key => $label)
-                            <option value="{{ $key }}" @selected($order->status === $key)>{{ $label }}</option>
+                        <option value="{{ $order->status }}">{{ $order->statusLabel() }} (now)</option>
+                        @foreach (\App\Models\Order::NEXT[$order->status] ?? [] as $key)
+                            <option value="{{ $key }}" @selected(old('status') === $key)>{{ $order->status === 'cancelled' ? 'Open again' : \App\Models\Order::STATUS_LABELS[$key] }}</option>
                         @endforeach
                     </select>
-                    <small>Every status change emails the customer. Cancelling puts the stock back and refunds online payments automatically.</small>
+                    <small>Every status change emails the customer. Cancelling puts the stock back, refunds online payments and cancels a booked parcel automatically.</small>
                 </div>
                 <div class="field">
                     <label for="payment_status">Payment</label>
@@ -98,6 +104,7 @@
                     </select>
                     <small>{{ $order->payment_method !== 'online' ? ($order->payment_method === 'cod' ? 'Cash on delivery: marked paid automatically when delivered.' : 'Paid to the store directly.') : 'Online payment'.($order->razorpay_payment_id ? ' · '.$order->razorpay_payment_id : '') }}</small>
                 </div>
+                @unless ($order->courier_provider)
                 <div class="field">
                     <label for="courier">Courier</label>
                     <input id="courier" name="courier" value="{{ old('courier', $order->courier) }}" class="input" list="couriers" placeholder="e.g. DTDC">
@@ -112,6 +119,7 @@
                     <input id="tracking_url" type="url" name="tracking_url" value="{{ old('tracking_url', $order->tracking_url) }}" class="input" placeholder="https://">
                     @error('tracking_url')<span class="field-error">{{ $message }}</span>@enderror
                 </div>
+                @endunless
                 <div class="field">
                     <label for="admin_notes">Private notes</label>
                     <textarea id="admin_notes" name="admin_notes" class="textarea" style="min-height: 80px;" placeholder="Only visible to admins">{{ old('admin_notes', $order->admin_notes) }}</textarea>

@@ -25,6 +25,22 @@ return [
         'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
     ],
 
+    // Courier partner (Shiprocket or Delhivery). Filled in from Admin > Settings > Courier partner.
+    'courier' => [
+        'provider' => null,
+        'shiprocket_email' => null,
+        'shiprocket_password' => null,
+        'shiprocket_pickup' => null,
+        'delhivery_token' => null,
+        'delhivery_pickup' => null,
+        'delhivery_test' => false,
+        // The usual parcel: grams of packing, and the box in centimetres.
+        'packing_grams' => 100,
+        'length' => 30,
+        'breadth' => 24,
+        'height' => 6,
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

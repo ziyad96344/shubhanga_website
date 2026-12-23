@@ -5,7 +5,7 @@ Hello {{ strtok($order->name, ' ') }},
 
 {{ $line }}
 
-@if ($order->status === 'shipped' && $order->tracking_url)
+@if (in_array($order->status, ['shipped', 'out_for_delivery'], true) && $order->tracking_url)
 Follow the parcel{{ $order->courier ? ' with '.$order->courier : '' }}: {{ $order->tracking_url }}
 
 @endif

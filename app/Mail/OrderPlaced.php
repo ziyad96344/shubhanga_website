@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Order;
+use App\Support\Invoice;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
@@ -30,5 +31,10 @@ class OrderPlaced extends Mailable
             'order' => $this->order,
             'url' => $this->order->user_id ? route('account.orders.show', $this->order->number) : route('orders.track'),
         ]);
+    }
+
+    public function attachments(): array
+    {
+        return Invoice::attachments($this->order);
     }
 }

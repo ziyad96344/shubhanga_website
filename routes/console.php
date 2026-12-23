@@ -7,6 +7,8 @@ use App\Models\StockAlert;
 use App\Models\User;
 use App\Support\Catalog;
 use App\Support\Orders;
+use App\Support\PriceListImport;
+use App\Support\Shipments;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schedule;
@@ -33,6 +35,13 @@ Artisan::command('orders:expire-unpaid {--hours=6}', function () {
 })->purpose('Cancel online orders that were never paid and release their stock');
 
 Schedule::command('orders:expire-unpaid')->hourly();
+
+/* Parcels on their way: the courier's tracking moves the order and emails the customer. */
+Artisan::command('orders:sync-parcels', function () {
+    $this->info(Shipments::syncDue(50).' parcels checked.');
+})->purpose('Read the courier tracking of parcels on their way');
+
+Schedule::command('orders:sync-parcels')->everyThirtyMinutes()->withoutOverlapping();
 
 /* People who asked for an email when a sold out book is back. */
 Artisan::command('store:stock-alerts', function () {
@@ -99,7 +108,7 @@ Artisan::command('catalog:import-price-list {file=database/data/price-list.csv} 
         return 1;
     }
 
-    $stats = \App\Support\PriceListImport::run($path, ! $this->option('keep-others'));
+    $stats = PriceListImport::run($path, ! $this->option('keep-others'));
 
     $this->info("Created {$stats['created']}, updated {$stats['updated']}, hidden {$stats['hidden']}. {$stats['no_cover']} books still need a cover.");
 })->purpose('Import the publisher price list sheet into the books table');
@@ -117,7 +126,7 @@ Artisan::command('catalog:import-covers {dir=Titles _ Images} {--width=600} {--q
 
     foreach (glob($dir.'/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG}', GLOB_BRACE) as $file) {
         $sn = (int) pathinfo($file, PATHINFO_FILENAME);
-        $book = \App\Models\Book::where('sort_order', $sn)->where('is_active', true)->first();
+        $book = Book::where('sort_order', $sn)->where('is_active', true)->first();
         if (! $sn || ! $book) {
             $this->warn('No book for '.basename($file));
             $missing++;
@@ -151,7 +160,7 @@ Artisan::command('catalog:import-covers {dir=Titles _ Images} {--width=600} {--q
         $done++;
     }
 
-    \App\Support\Catalog::flush();
-    $left = \App\Models\Book::where('is_active', true)->where('cover_pending', true)->count();
+    Catalog::flush();
+    $left = Book::where('is_active', true)->where('cover_pending', true)->count();
     $this->info("{$done} covers attached, {$missing} files without a book. {$left} books still need a cover.");
 })->purpose('Attach the publisher cover images (named by sheet serial number) to the books');

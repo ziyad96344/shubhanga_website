@@ -1,7 +1,7 @@
 <x-mail::message>
 # Thank you, {{ strtok($order->name, ' ') }}!
 
-Your order **{{ $order->number }}** is confirmed. Books are dispatched from Hyderabad within 2 working days, and we email you when they ship.
+Your order **{{ $order->number }}** is confirmed. Books are dispatched from Hyderabad within 2 working days, and we email you when they ship. Your invoice is attached.
 
 @include('emails.orders._summary')
 

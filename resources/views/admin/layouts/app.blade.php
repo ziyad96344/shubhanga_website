@@ -45,6 +45,7 @@
         ]],
         ['Settings', 'settings', [
             ['admin.settings', 'settings', 'Store settings', null, 'admin.settings*', 'settings'],
+            ['admin.courier', 'truck', 'Courier partner', null, 'admin.courier', 'settings'],
             $content('zone', 'settings'),
             ['admin.code', 'code', 'Header and footer code', null, 'admin.code', 'owner'],
             ['admin.staff.index', 'staff', 'Staff accounts', null, 'admin.staff.*', 'owner'],

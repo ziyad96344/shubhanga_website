@@ -17,6 +17,7 @@ class Order extends Model
         'razorpay_order_id', 'razorpay_payment_id', 'ip',
         'paid_at', 'cancelled_at', 'cancel_reason', 'razorpay_refund_id', 'refunded_amount',
         'courier', 'tracking_url', 'by_staff',
+        'courier_provider', 'courier_order_id', 'courier_shipment_id', 'courier_attempt', 'courier_status', 'courier_pickup_at', 'courier_synced_at', 'expected_delivery_at',
     ];
 
     protected function casts(): array
@@ -26,6 +27,9 @@ class Order extends Model
             'delivered_at' => 'datetime',
             'paid_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'courier_pickup_at' => 'datetime',
+            'courier_synced_at' => 'datetime',
+            'expected_delivery_at' => 'datetime',
             'by_staff' => 'boolean',
         ];
     }
@@ -64,9 +68,61 @@ class Order extends Model
         'placed' => 'Order placed',
         'packed' => 'Packed',
         'shipped' => 'Shipped',
+        'out_for_delivery' => 'Out for delivery',
         'delivered' => 'Delivered',
         'cancelled' => 'Cancelled',
     ];
+
+    /** Where staff can move an order next. Only forwards; delivered is final, and a cancelled order can be opened again. */
+    public const NEXT = [
+        'awaiting_payment' => ['placed', 'cancelled'],
+        'placed' => ['packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'],
+        'packed' => ['shipped', 'out_for_delivery', 'delivered', 'cancelled'],
+        'shipped' => ['out_for_delivery', 'delivered', 'cancelled'],
+        'out_for_delivery' => ['delivered', 'cancelled'],
+        'delivered' => [],
+        'cancelled' => ['placed'],
+    ];
+
+    /** The steps a customer sees, in order. */
+    public const STEPS = ['placed', 'packed', 'shipped', 'out_for_delivery', 'delivered'];
+
+    public function canMoveTo(string $status): bool
+    {
+        return in_array($status, self::NEXT[$this->status] ?? [], true);
+    }
+
+    /** How far along it is; -1 when unpaid or cancelled. */
+    public function stageIndex(?string $status = null): int
+    {
+        $index = array_search($status ?? $this->status, self::STEPS, true);
+
+        return $index === false ? -1 : $index;
+    }
+
+    /** Booked with a courier partner (App\Support\Shipments). */
+    public function hasParcel(): bool
+    {
+        return filled($this->courier_provider) && filled($this->tracking_number);
+    }
+
+    public function isTravelling(): bool
+    {
+        return $this->hasParcel() && ! in_array($this->status, ['delivered', 'cancelled'], true);
+    }
+
+    /** Ready to be booked with a courier partner: not gone yet, and paid if it was to be paid online. */
+    public function canBeShipped(): bool
+    {
+        return ! $this->hasParcel() && in_array($this->status, ['placed', 'packed'], true)
+            && ! ($this->payment_method === 'online' && ! $this->isPaid());
+    }
+
+    /** Staff can correct an order until it leaves, or until the courier has its address on a label. */
+    public function canBeEdited(): bool
+    {
+        return blank($this->courier_provider) && in_array($this->status, ['awaiting_payment', 'placed', 'packed'], true);
+    }
 
     public function items(): HasMany
     {
@@ -93,7 +149,7 @@ class Order extends Model
     /** The books can change until they are packed, unless Razorpay holds a payment for the old total. */
     public function canChangeItems(): bool
     {
-        return $this->status === 'placed' && $this->payment_method !== 'online';
+        return $this->status === 'placed' && $this->canBeEdited() && $this->payment_method !== 'online';
     }
 
     /** A delivered order can be sent back for the days set in Settings, one request at a time. */

@@ -136,9 +136,23 @@ class Setting extends Model
             'razorpay_secret' => ['Razorpay Key Secret', 'secret', 'services.razorpay.secret'],
             'razorpay_webhook_secret' => ['Razorpay Webhook Secret', 'secret', 'services.razorpay.webhook_secret'],
         ],
+        'courier' => [
+            'courier_provider' => ['Courier partner for new parcels', 'select', 'services.courier.provider'],
+            'shiprocket_email' => ['Shiprocket: API user email', 'email', 'services.courier.shiprocket_email'],
+            'shiprocket_password' => ['Shiprocket: API user password', 'secret', 'services.courier.shiprocket_password'],
+            'shiprocket_pickup' => ['Shiprocket: pickup address name', 'text', 'services.courier.shiprocket_pickup'],
+            'delhivery_token' => ['Delhivery: API token', 'secret', 'services.courier.delhivery_token'],
+            'delhivery_pickup' => ['Delhivery: pickup location name', 'text', 'services.courier.delhivery_pickup'],
+            'delhivery_test' => ['Delhivery: use the test account', 'toggle', 'services.courier.delhivery_test'],
+            'courier_packing_grams' => ['Packing weight (grams)', 'number', 'services.courier.packing_grams'],
+            'courier_length' => ['Usual box: length (cm)', 'number', 'services.courier.length'],
+            'courier_breadth' => ['Usual box: width (cm)', 'number', 'services.courier.breadth'],
+            'courier_height' => ['Usual box: height (cm)', 'number', 'services.courier.height'],
+        ],
     ];
 
     public const OPTIONS = [
+        'courier_provider' => ['' => 'None, tracking numbers are typed by hand', 'shiprocket' => 'Shiprocket', 'delhivery' => 'Delhivery'],
         'mail_encryption' => ['tls' => 'TLS (usually port 587)', 'ssl' => 'SSL (usually port 465)', 'none' => 'None'],
     ];
 

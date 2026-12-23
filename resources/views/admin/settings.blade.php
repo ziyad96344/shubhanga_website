@@ -1,11 +1,19 @@
 @extends('admin.layouts.app')
 
 @section('title', $pageTitle)
-@section('crumb', isset($groups['store']) || isset($groups['code']) ? 'Store' : 'Website')
+@section('crumb', isset($groups['store']) || isset($groups['code']) || isset($groups['courier']) ? 'Store' : 'Website')
 @section('heading'){{ $pageTitle }}@endsection
 
 @php
     $hints = [
+        'courier_provider' => 'Both accounts can be saved. This one is offered first when you book a parcel.',
+        'shiprocket_email' => 'Shiprocket panel: Settings, API, add an API user. It needs a different email from your own login.',
+        'shiprocket_pickup' => 'The nickname of your pickup address in Shiprocket.',
+        'delhivery_token' => 'Delhivery gives you the token and the pickup name.',
+        'delhivery_pickup' => 'Must match theirs letter for letter, capitals too.',
+        'delhivery_test' => 'The test account has its own token. Off for real parcels.',
+        'courier_packing_grams' => 'Added to the weight of the books.',
+        'courier_length' => 'Filled in for you when booking; you can change it for each parcel.',
         'cod_enabled' => 'Off: customers can only pay online.',
         'announcement_on' => 'A thin line at the top of every page.',
         'low_stock_email' => 'One email each morning with the books about to run out.',
@@ -56,6 +64,8 @@
                     <p class="muted">Paste the code exactly as the tool gives it, with its &lt;script&gt; or &lt;meta&gt; tags. It runs on every page of the website except the password reset pages, and never in this admin panel, so you can always come back here and remove it.</p>
                     <div class="flash flash--err" role="alert"><x-admin.icon name="alert" /> Only paste code from a company you trust. It can see what customers type on the website, checkout included.</div>
                     <p class="muted">For Google Analytics, Meta Pixel and Search Console you only need the ID, under <a href="{{ route('admin.settings') }}#settings-tracking" class="link">Store settings</a>. Do not add the same tool in both places, or every visit counts twice.</p>
+                @elseif ($group === 'courier')
+                    <p class="muted">Connect your courier account and book parcels from the order page. The tracking then moves the order to shipped, out for delivery and delivered by itself, and the customer gets the usual emails.</p>
                 @elseif ($group === 'sections')
                     <p class="muted">Turn off any part of the home page you do not need.</p>
                 @endif
@@ -118,6 +128,23 @@
             <span class="muted">Changes show on the website straight away.@isset($groups['mail']) Passwords and secrets are stored encrypted.@endisset</span>
         </div>
     </form>
+
+    @isset($groups['courier'])
+    <form method="post" action="{{ route('admin.courier.test') }}" class="card card-pad form" style="max-width: 900px;">
+        @csrf
+        <div class="card-head" style="margin: -26px -26px 4px; padding-inline: 26px;"><h2>Test the <em>connection</em></h2></div>
+        <p class="muted">Save first, then check that the website can sign in to your courier account. Nothing is booked.</p>
+        <div><button type="submit" class="btn btn--ghost btn--sm"><x-admin.icon name="truck" size="14" /> Test connection</button></div>
+    </form>
+    <section class="card card-pad form" style="max-width: 900px;">
+        <div class="card-head" style="margin: -26px -26px 4px; padding-inline: 26px;"><h2>Faster updates <em>(webhook)</em></h2></div>
+        <p class="muted">Optional. Without it the website reads the tracking every half hour. With it the courier tells the website at once. In Shiprocket add this under Settings, API, Webhooks; for Delhivery, send both to your account manager.</p>
+        <dl class="dl">
+            <div><dt>Address</dt><dd><code>{{ route('webhooks.courier') }}</code></dd></div>
+            <div><dt>x-api-key</dt><dd><code>{{ \App\Support\Shipments::webhookToken() }}</code></dd></div>
+        </dl>
+    </section>
+    @endisset
 
     @isset($groups['mail'])
     <form method="post" action="{{ route('admin.settings.test-mail') }}" class="card card-pad form" style="max-width: 900px;">

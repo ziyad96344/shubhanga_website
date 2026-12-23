@@ -111,7 +111,7 @@ class CustomerAccountTest extends TestCase
         $this->assertNull($user->fresh()->cart);
 
         $this->get(route('account.orders.show', $order->number))->assertOk()->assertSee($order->number);
-        $this->get(route('account.orders.invoice', $order->number))->assertOk()->assertSee('Invoice');
+        $this->get(route('account.orders.invoice', $order->number))->assertOk()->assertHeader('content-type', 'application/pdf');
     }
 
     public function test_checkout_with_saved_address_uses_its_fields(): void

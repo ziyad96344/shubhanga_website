@@ -10,6 +10,7 @@
         'placed' => ['Order placed', $order->created_at],
         'packed' => ['Packed', null],
         'shipped' => ['Shipped', $order->shipped_at],
+        'out_for_delivery' => ['Out for delivery', null],
         'delivered' => ['Delivered', $order->delivered_at],
     ];
     $reached = array_search($order->status, array_keys($steps), true);
@@ -45,7 +46,7 @@
                     <a href="{{ route('checkout.pay', $order->number) }}" class="btn">Pay ₹{{ number_format($order->total) }}</a>
                 </div>
             @else
-                <ol class="order-steps order-steps--dated" aria-label="Order progress">
+                <ol class="order-steps order-steps--dated !grid-cols-5" aria-label="Order progress">
                     @foreach ($steps as $key => [$label, $at])
                         <li class="{{ $reached !== false && $loop->index <= $reached ? 'is-done' : '' }}">
                             <span class="order-dot" aria-hidden="true"></span>
@@ -54,7 +55,8 @@
                         </li>
                     @endforeach
                 </ol>
-                @if ($order->tracking_number && in_array($order->status, ['shipped', 'delivered'], true))
+                @if ($order->expected_delivery_at && $order->isTravelling())<p class="tracking-line">Expected by <strong>{{ $order->expected_delivery_at->format('l, j F') }}</strong></p>@endif
+                @if ($order->tracking_number && in_array($order->status, ['shipped', 'out_for_delivery', 'delivered'], true))
                     <p class="tracking-line">{{ $order->courier ?: 'Courier' }} tracking number: <strong>{{ $order->tracking_number }}</strong>@if ($order->tracking_url) <a href="{{ $order->tracking_url }}" target="_blank" rel="noopener" class="font-semibold text-brand underline underline-offset-4">Track parcel</a>@endif</p>
                 @endif
             @endif
