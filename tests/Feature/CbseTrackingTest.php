@@ -22,8 +22,16 @@ class CbseTrackingTest extends TestCase
     /** Every page an ad click can reach before the order. */
     private const PAGES = ['/cbse', '/cbse/books/smart-scores-maths-10', '/cbse/checkout/smart-scores-maths-10', '/cbse/track'];
 
+    public function test_the_ad_pages_load_the_store_pixel(): void
+    {
+        foreach (self::PAGES as $page) {
+            $this->get($page)->assertOk()->assertSee("fbq('init', \"2093032668081421\")", false);
+        }
+    }
+
     public function test_the_ad_pages_load_the_tags_once_their_ids_are_set(): void
     {
+        config(['site.tracking.pixel' => null]);
         foreach (self::PAGES as $page) {
             $this->get($page)->assertOk()->assertDontSee('fbevents.js', false);
         }

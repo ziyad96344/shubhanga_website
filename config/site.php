@@ -59,7 +59,9 @@ return [
     // 4901 is the HSN code for printed books, which are exempt from GST.
     'invoice' => ['gstin' => '', 'hsn' => '4901'],
 
-    'tracking' => ['ga' => null, 'pixel' => null, 'google_verify' => null, 'bing_verify' => null],
+    // The Meta Pixel is the store's own. An id saved in Admin > Settings takes
+    // over; set META_PIXEL_ID to nothing in a local .env to keep test visits out.
+    'tracking' => ['ga' => null, 'pixel' => env('META_PIXEL_ID', '2093032668081421'), 'google_verify' => null, 'bing_verify' => null],
 
     // Custom code from Admin > Header and footer code.
     'code' => ['head' => null, 'body' => null, 'footer' => null],
