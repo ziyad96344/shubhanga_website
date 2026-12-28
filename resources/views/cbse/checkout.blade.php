@@ -10,6 +10,7 @@
     <link rel="icon" href="{{ asset(config('site.logo_icon')) }}">
     @fonts
     @vite(['resources/css/cbse.css', 'resources/js/cbse.js'])
+    @include('partials.tracking')
 </head>
 <body class="bg-cream font-body text-ink antialiased">
 

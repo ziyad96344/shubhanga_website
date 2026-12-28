@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
+import { adEvent, adEventOnce } from './modules/ad-events';
 import { initSmoothScroll } from './modules/smooth-scroll';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -27,6 +28,9 @@ document.addEventListener('DOMContentLoaded', () => {
         gallery();
         checkout(lenis);
         reviews(lenis);
+        const slug = $('[data-book-page]').dataset.bookPage;
+        const book = JSON.parse($('[data-books]').textContent)[slug];
+        if (book) adEvent('view', [{ slug, name: book.name, price: book.price, qty: 1 }]);
         return;
     }
     bar();
@@ -387,6 +391,8 @@ function cart(lenis, openCheckout) {
         button.disabled = true;
         await change(button.dataset.add, 1, true);
         button.disabled = false;
+        const added = rows.find((r) => r.slug === button.dataset.add);
+        if (added) adEvent('cart', [{ slug: added.slug, name: added.name, price: added.price, qty: 1 }]);
         button.toggleAttribute('data-added', true);
         const label = $('[data-add-label]', button);
         const was = label?.textContent;
@@ -526,6 +532,7 @@ function checkout(lenis) {
         pay.disabled = false;
         render();
         refresh();
+        adEventOnce('checkout', Object.entries(items).map(([slug, qty]) => ({ slug, name: books[slug].name, price: books[slug].price, qty })));
         if (asPage) return;
         lenis?.stop();
         if (!dialog.open) dialog.showModal();

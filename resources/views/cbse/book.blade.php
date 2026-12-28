@@ -27,8 +27,9 @@
     <meta property="og:image" content="{{ $photos[0]['src'] }}">
     @fonts
     @vite(['resources/css/cbse.css', 'resources/js/cbse.js'])
+    @include('partials.tracking')
 </head>
-<body id="top" class="bg-paper font-body text-ink antialiased [overflow-x:clip]" data-book-page>
+<body id="top" class="bg-paper font-body text-ink antialiased [overflow-x:clip]" data-book-page="{{ $item['slug'] }}">
 
 @include('cbse.partials.header')
 

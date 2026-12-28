@@ -34,6 +34,7 @@
     <link rel="icon" href="{{ asset(config('site.logo_icon')) }}">
     @fonts
     @vite(['resources/css/cbse.css', 'resources/js/cbse.js'])
+    @include('partials.tracking')
 </head>
 <body id="top" class="bg-paper font-body text-ink antialiased [overflow-x:clip]">
 
