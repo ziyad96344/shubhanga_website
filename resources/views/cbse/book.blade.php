@@ -29,7 +29,7 @@
     @vite(['resources/css/cbse.css', 'resources/js/cbse.js'])
     @include('partials.tracking')
 </head>
-<body id="top" class="bg-paper font-body text-ink antialiased [overflow-x:clip]" data-book-page="{{ $item['slug'] }}">
+<body id="top" class="bg-paper font-body text-ink antialiased [overflow-x:clip]{{ $item['stock'] > 0 ? ' max-lg:pb-20' : '' }}" data-book-page="{{ $item['slug'] }}">
 
 @include('cbse.partials.header')
 
@@ -208,6 +208,9 @@
 </main>
 
 @include('cbse.partials.footer')
-@include('cbse.partials.shell')
+@if ($item['stock'] > 0)
+    @include('cbse.partials.buy-bar', ['barItem' => $item, 'barName' => $isSet ? 'Full set of '.$item['count'].' books' : preg_replace('/\s*\(.*\)$/', '', $item['name'])])
+@endif
+@include('cbse.partials.shell', ['raised' => $item['stock'] > 0])
 </body>
 </html>

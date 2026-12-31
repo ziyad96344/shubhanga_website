@@ -29,6 +29,16 @@ class CbseTrackingTest extends TestCase
         }
     }
 
+    public function test_a_book_page_keeps_its_price_and_buy_button_in_reach_while_in_stock(): void
+    {
+        $page = '/cbse/books/smart-scores-maths-10';
+        $this->get($page)->assertOk()->assertSee('data-buy-bar', false);
+
+        Book::query()->update(['stock' => 0]);
+        \App\Support\Catalog::flush();
+        $this->get($page)->assertOk()->assertDontSee('data-buy-bar', false);
+    }
+
     public function test_the_ad_pages_load_the_tags_once_their_ids_are_set(): void
     {
         config(['site.tracking.pixel' => null]);

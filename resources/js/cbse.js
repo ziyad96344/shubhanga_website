@@ -22,10 +22,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const lenis = initSmoothScroll();
     anchors(lenis);
-    // A book page: no banner or floating bar, just the photos and the shop.
+    // A book page: no banner, just the photos, the shop and the price bar on phones.
     if ($('[data-book-page]')) {
         deal();
         gallery();
+        buyBar();
         checkout(lenis);
         reviews(lenis);
         const slug = $('[data-book-page]').dataset.bookPage;
@@ -34,6 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
     bar();
+    buyBar();
     deal();
     slides();
     copyCode();
@@ -208,6 +210,19 @@ function bar() {
     };
     addEventListener('scroll', update, { passive: true });
     update();
+}
+
+/** Price and Buy now along the bottom on phones, away while the page's own Buy button or the book list is on screen. */
+function buyBar() {
+    const el = $('[data-buy-bar]');
+    if (!el) return;
+    const { buy: slug } = $('[data-buy]', el).dataset;
+    const seen = new Set();
+    const watch = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => (entry.isIntersecting ? seen.add(entry.target) : seen.delete(entry.target)));
+        el.toggleAttribute('data-away', seen.size > 0);
+    }, { rootMargin: '-110px 0px 0px 0px' }); // the fixed header covers the top
+    [...$$(`[data-buy="${slug}"]`).filter((b) => !el.contains(b)), $('#books')].filter(Boolean).forEach((target) => watch.observe(target));
 }
 
 /**

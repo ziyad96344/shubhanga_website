@@ -36,7 +36,7 @@
     @vite(['resources/css/cbse.css', 'resources/js/cbse.js'])
     @include('partials.tracking')
 </head>
-<body id="top" class="bg-paper font-body text-ink antialiased [overflow-x:clip]">
+<body id="top" class="bg-paper font-body text-ink antialiased [overflow-x:clip]{{ $set ? ' max-lg:pb-20' : '' }}">
 
 @include('cbse.partials.header')
 
@@ -309,7 +309,7 @@
 @include('cbse.partials.footer')
 
 {{-- Floating buttons --}}
-<a href="#books" class="fixed bottom-5 left-5 z-40 flex translate-y-24 items-center gap-3 rounded-full bg-ink py-2.5 pr-2.5 pl-5 font-semibold text-white opacity-0 shadow-[0_18px_40px_-14px_rgba(34,21,24,.6)] transition duration-500 [transition-timing-function:var(--ease-out)] data-[on]:translate-y-0 data-[on]:opacity-100 md:left-6" data-float-buy>
+<a href="#books" class="fixed bottom-5 left-5 z-40 flex translate-y-24 items-center gap-3 rounded-full bg-ink py-2.5 pr-2.5 pl-5 font-semibold text-white opacity-0 shadow-[0_18px_40px_-14px_rgba(34,21,24,.6)] transition duration-500 [transition-timing-function:var(--ease-out)] data-[on]:translate-y-0 data-[on]:opacity-100 md:left-6{{ $set ? ' max-lg:hidden' : '' }}" data-float-buy>
     <span class="grid leading-tight">
         <span>Buy now</span>
         <span class="font-mono text-[11px] font-normal tabular-nums text-white/70" data-deal-text>1d 14h 00m 00s</span>
@@ -317,6 +317,9 @@
     <span class="grid size-9 place-items-center rounded-full bg-brand"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12L6 6Zm0 0L5 3H2M9 20h.01M18 20h.01"/></svg></span>
 </a>
 
-@include('cbse.partials.shell')
+@if ($set)
+    @include('cbse.partials.buy-bar', ['barItem' => $set, 'barName' => 'Full set of '.$set['count'].' books'])
+@endif
+@include('cbse.partials.shell', ['raised' => (bool) $set])
 </body>
 </html>
