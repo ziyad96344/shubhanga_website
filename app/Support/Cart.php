@@ -110,9 +110,6 @@ class Cart
     public static function summary(): array
     {
         $books = Catalog::books()->keyBy('slug');
-        if (isset(static::raw()[PaymentTest::SLUG]) && $test = PaymentTest::row()) {
-            $books->put(PaymentTest::SLUG, $test);
-        }
         static::followRenames($books);
         $items = [];
 
@@ -148,7 +145,6 @@ class Cart
         }
         $discount = $coupon ? $coupon->discountFor($coupon->eligible($subtotal, $items)) : 0;
         $weight = array_sum(array_column($items, 'weight'));
-        $freeShipping = $coupon?->free_shipping || array_column($items, 'id') === [PaymentTest::SLUG];
 
         return [
             'items' => $items,
@@ -157,8 +153,8 @@ class Cart
             'discount' => $discount,
             'coupon' => $coupon ? ['code' => $coupon->code, 'label' => $coupon->label(), 'automatic' => $coupon->automatic] : null,
             'weight' => $weight,
-            'free_shipping' => $freeShipping,
-            'shipping' => Shipping::quote($subtotal, 'online', $weight, free: $freeShipping)['fee'],
+            'free_shipping' => (bool) $coupon?->free_shipping,
+            'shipping' => Shipping::quote($subtotal, 'online', $weight, free: (bool) $coupon?->free_shipping)['fee'],
             'free_from' => static::freeFrom(),
         ];
     }

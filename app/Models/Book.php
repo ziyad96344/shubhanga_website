@@ -111,7 +111,8 @@ class Book extends Model
 
     public function scopeActive(Builder $query): Builder
     {
-        return $query->where('is_active', true)->where('slug', '!=', \App\Support\PaymentTest::SLUG);
+        // The Rs 2 payment test item was removed; this keeps it off the shop where its row is still in the database.
+        return $query->where('is_active', true)->where('slug', '!=', 'payment-test-7k2m9q');
     }
 
     public function getRouteKeyName(): string
