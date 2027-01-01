@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Review;
 use App\Support\Cart;
 use App\Support\FieldRules;
+use App\Support\PaymentTest;
 use App\Support\Razorpay;
 use App\Support\Shipping;
 use Illuminate\Contracts\View\View;
@@ -118,7 +119,8 @@ class CbseController extends Controller
         $set = $this->set($books);
         // "cart" opens what is in the cart; any other slug is that one book, or the set.
         $items = $slug === 'cart' ? $this->cartItems($books, $set) : [$slug => 1];
-        $book = $slug === 'cart' ? null : ($slug === self::SET ? $set : $books->firstWhere('slug', $slug));
+        $test = $slug === PaymentTest::SLUG ? PaymentTest::row() : null;
+        $book = $slug === 'cart' ? null : ($slug === self::SET ? $set : $test ?? $books->firstWhere('slug', $slug));
         if ($slug === 'cart' && ! $items) {
             return redirect()->to($this->home().'#books');
         }
@@ -127,7 +129,7 @@ class CbseController extends Controller
         return view('cbse.checkout', [
             'book' => $book,
             'items' => $items,
-            'all' => $books->concat([$set])->filter()->values(),
+            'all' => $books->concat([$set, $test])->filter()->values(),
             'offer' => $this->offer(),
             'online' => Razorpay::enabled(),
             'states' => CheckoutController::STATES,
@@ -285,7 +287,7 @@ class CbseController extends Controller
     private function itemRules(): array
     {
         $books = $this->books();
-        $slugs = $this->sellable($books, $this->set($books))->implode(',');
+        $slugs = $this->sellable($books, $this->set($books))->concat(PaymentTest::open() ? [PaymentTest::SLUG] : [])->implode(',');
 
         return [
             'items' => ['required', 'array', 'min:1', 'max:10', function (string $attribute, mixed $value, \Closure $fail) use ($slugs) {

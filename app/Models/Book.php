@@ -111,7 +111,7 @@ class Book extends Model
 
     public function scopeActive(Builder $query): Builder
     {
-        return $query->where('is_active', true);
+        return $query->where('is_active', true)->where('slug', '!=', \App\Support\PaymentTest::SLUG);
     }
 
     public function getRouteKeyName(): string
