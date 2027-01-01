@@ -1,10 +1,14 @@
 {{-- Deal strip and top bar. $base is '' on the landing page and its address elsewhere, so #books still lands there. --}}
 @php($base = $base ?? '')
-<header class="fixed inset-x-0 top-0 z-40" data-bar @if ($base) data-scrolled @endif>
-    <a href="{{ $base }}#books" class="flex items-center justify-center gap-x-3 gap-y-1 bg-brand px-4 py-2 text-center text-[13px] font-semibold text-white">
-        <span class="flex items-center gap-2"><span class="size-2 animate-pulse rounded-full bg-white"></span>Limited time deal: {{ $pct }}% off</span>
-        <span class="text-white/70">·</span>
-        <span>Ends in <span class="font-mono tabular-nums" data-deal-text>1d 14h 00m 00s</span></span>
+<header class="fixed inset-x-0 top-0 z-40" data-bar data-sale-ends="{{ \App\Support\BoardSale::ends()->getTimestampMs() }}" @if ($base) data-scrolled @endif>
+    <a href="{{ $base }}#books" class="flex items-center justify-center gap-x-2 bg-brand px-2 py-2 text-center text-xs font-semibold whitespace-nowrap text-white min-[400px]:gap-x-3 min-[400px]:text-[13px]">
+        @if (\App\Support\BoardSale::on())
+            <span class="flex items-center gap-2"><span class="size-2 animate-pulse rounded-full bg-white"></span>{{ \App\Support\BoardSale::NAME }}: {{ $stripPct ?? $pct }}% off</span>
+            <span class="text-white/70">·</span>
+            <span class="font-mono tabular-nums" aria-label="Time left on the sale" data-deal-text>{{ \App\Support\BoardSale::ends()->format('j M') }}</span>
+        @else
+            <span>Smart Scores CBSE Class 10: {{ $stripPct ?? $pct }}% off MRP</span>
+        @endif
     </a>
     <div class="transition-[background,box-shadow] duration-300 [[data-scrolled]_&]:bg-white/90 [[data-scrolled]_&]:shadow-[0_1px_0_rgba(34,21,24,.08)] [[data-scrolled]_&]:backdrop-blur">
         <div class="mx-auto flex h-16 w-[min(1280px,100%-2rem)] items-center justify-between gap-4">

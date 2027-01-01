@@ -59,7 +59,7 @@
             <div class="relative z-10 grid max-w-[40rem] justify-items-start gap-5 lg:gap-[clamp(.75rem,2svh,1.5rem)]">
                 <p class="inline-flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-[.18em]" data-hero>
                     <span class="rounded-full bg-white/70 px-4 py-1.5 text-ink-soft">CBSE Class 10 · Boards 2027</span>
-                    <span class="flex items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-white"><span class="size-1.5 animate-pulse rounded-full bg-white"></span>Limited time deal</span>
+                    <span class="flex items-center gap-1.5 rounded-full bg-brand px-3 py-1.5 text-white"><span class="size-1.5 animate-pulse rounded-full bg-white"></span>{{ \App\Support\BoardSale::on() ? \App\Support\BoardSale::NAME.' live' : $pct.'% off MRP' }}</span>
                 </p>
 
                 <h1 class="font-display text-[clamp(2.8rem,min(6vw,9svh),5.4rem)] uppercase leading-[.88] tracking-[-.01em]" data-hero-title>
@@ -83,11 +83,12 @@
                             </div>
                             <span class="rounded-full bg-leaf/10 px-3 py-1.5 text-sm font-semibold text-leaf">You save ₹{{ number_format($saveAll) }}</span>
                         </div>
+                        @include('cbse.partials.sale-ticket', ['mrp' => $set['mrp'], 'price' => $set['price'], 'notch' => 'bg-white'])
                     @endif
                     <div class="grid gap-2">
                         <p class="flex items-center gap-2 text-sm font-semibold text-brand">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
-                            {{ $pct }}% off ends in
+                            {{ \App\Support\BoardSale::on() ? 'Sale ends in' : $pct.'% off MRP' }}
                         </p>
                         @include('cbse.partials.timer')
                     </div>
@@ -293,7 +294,7 @@
     {{-- Closing call --}}
     <section class="py-20 text-center md:py-28">
         <div class="mx-auto grid w-[min(860px,100%-2rem)] justify-items-center gap-6">
-            <p class="flex items-center gap-2 rounded-full bg-brand/10 px-4 py-1.5 text-sm font-semibold text-brand"><span class="size-1.5 animate-pulse rounded-full bg-brand"></span>{{ $pct }}% off ends soon</p>
+            <p class="flex items-center gap-2 rounded-full bg-brand/10 px-4 py-1.5 text-sm font-semibold text-brand"><span class="size-1.5 animate-pulse rounded-full bg-brand"></span>{{ \App\Support\BoardSale::on() ? \App\Support\BoardSale::NAME.' ends '.\App\Support\BoardSale::ends()->format('j F') : $pct.'% off MRP' }}</p>
             <h2 class="font-display text-[clamp(2.6rem,6vw,5rem)] uppercase leading-[.9]" data-reveal>Grab the <em class="normal-case text-brand">deal</em> before it ends</h2>
             @include('cbse.partials.timer')
             <div class="flex flex-wrap justify-center gap-3">
@@ -312,7 +313,7 @@
 <a href="#books" class="fixed bottom-5 left-5 z-40 flex translate-y-24 items-center gap-3 rounded-full bg-ink py-2.5 pr-2.5 pl-5 font-semibold text-white opacity-0 shadow-[0_18px_40px_-14px_rgba(34,21,24,.6)] transition duration-500 [transition-timing-function:var(--ease-out)] data-[on]:translate-y-0 data-[on]:opacity-100 md:left-6{{ $set ? ' max-lg:hidden' : '' }}" data-float-buy>
     <span class="grid leading-tight">
         <span>Buy now</span>
-        <span class="font-mono text-[11px] font-normal tabular-nums text-white/70" data-deal-text>1d 14h 00m 00s</span>
+        @if (\App\Support\BoardSale::on())<span class="font-mono text-[11px] font-normal tabular-nums text-white/70" data-deal-text></span>@endif
     </span>
     <span class="grid size-9 place-items-center rounded-full bg-brand"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12L6 6Zm0 0L5 3H2M9 20h.01M18 20h.01"/></svg></span>
 </a>

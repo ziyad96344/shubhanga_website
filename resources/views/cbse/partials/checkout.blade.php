@@ -63,7 +63,8 @@
         </div>
 
         <dl class="grid gap-2 border-t border-ink/10 pt-4 text-sm">
-            <div class="flex justify-between"><dt class="text-ink-soft">Books</dt><dd data-co-sub></dd></div>
+            <div class="flex justify-between"><dt class="text-ink-soft">Books <span class="hidden" data-co-mrp-note>at MRP</span></dt><dd data-co-sub></dd></div>
+            <div class="hidden justify-between font-semibold text-leaf" data-co-sale-row><dt>{{ \App\Support\BoardSale::on() ? \App\Support\BoardSale::NAME.' applied' : 'Discount' }}</dt><dd data-co-sale></dd></div>
             <div class="hidden justify-between text-leaf" data-co-discount-row><dt>Coupon <span class="font-mono" data-co-code></span></dt><dd data-co-discount></dd></div>
             <div class="flex justify-between gap-4"><dt class="text-ink-soft">Delivery</dt><dd class="text-right" data-co-ship>Add your state and PIN code</dd></div>
             <div class="flex justify-between border-t border-ink/10 pt-3 text-base font-bold"><dt>Total</dt><dd data-co-total></dd></div>

@@ -31,7 +31,7 @@
 </head>
 <body id="top" class="bg-paper font-body text-ink antialiased [overflow-x:clip]{{ $item['stock'] > 0 ? ' max-lg:pb-20' : '' }}" data-book-page="{{ $item['slug'] }}">
 
-@include('cbse.partials.header')
+@include('cbse.partials.header', ['stripPct' => $off ?: $pct])
 
 <main class="pt-[7.5rem] md:pt-[8.5rem]">
     <div class="mx-auto w-[min(1280px,100%-2rem)]">
@@ -112,8 +112,9 @@
                         @endif
                     </div>
                     <p class="-mt-2 text-xs text-ink-soft">Inclusive of all taxes. Delivery worked out at checkout.</p>
+                    @include('cbse.partials.sale-ticket', ['mrp' => $item['mrp'], 'price' => $item['price']])
                     <div class="grid gap-2">
-                        <p class="text-sm font-semibold text-brand">{{ $off }}% off ends in</p>
+                        <p class="text-sm font-semibold text-brand">{{ \App\Support\BoardSale::on() ? 'Sale ends in' : $off.'% off MRP' }}</p>
                         @include('cbse.partials.timer')
                     </div>
                     @if ($item['stock'] > 0)

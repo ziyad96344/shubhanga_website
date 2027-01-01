@@ -225,52 +225,16 @@ function buyBar() {
     [...$$(`[data-buy="${slug}"]`).filter((b) => !el.contains(b)), $('#books')].filter(Boolean).forEach((target) => watch.observe(target));
 }
 
-/**
- * The deal countdown. Each visitor gets an end about 1 day 14 hours away
- * (a little more or less, so it never looks fixed), kept in the browser so a
- * refresh carries on from where it was. When it runs out, a new one starts.
- */
-const DEAL_KEY = 'shubhanga-cbse-deal-ends';
-const DEAL_LENGTH = 38 * 60 * 60 * 1000; // 1 day 14 hours
-const DEAL_SPREAD = 50 * 60 * 1000; // up to 50 minutes either way
-
+/** Counts down to the sale's one real end, which the page carries; it stops at zero. */
 function deal() {
     const timers = $$('[data-timer]');
     const texts = $$('[data-deal-text]');
-    if (!timers.length && !texts.length) return;
-
-    const fresh = () => Date.now() + DEAL_LENGTH + Math.round((Math.random() * 2 - 1) * DEAL_SPREAD);
-    const read = () => {
-        try {
-            return Number(localStorage.getItem(DEAL_KEY)) || 0;
-        } catch {
-            return 0;
-        }
-    };
-    const save = (end) => {
-        try {
-            localStorage.setItem(DEAL_KEY, String(end));
-        } catch {
-            // Private mode: the countdown still runs, it just starts again next visit.
-        }
-    };
-
-    let end = read();
-    // Missing, finished, or further away than a deal can be: start a new one.
-    if (end <= Date.now() || end > Date.now() + DEAL_LENGTH + DEAL_SPREAD) {
-        end = fresh();
-        save(end);
-    }
+    const end = Number($('[data-sale-ends]')?.dataset.saleEnds);
+    if (!end || (!timers.length && !texts.length)) return;
 
     const pad = (n) => String(n).padStart(2, '0');
     const tick = () => {
-        let left = end - Date.now();
-        if (left <= 0) {
-            end = fresh();
-            save(end);
-            left = end - Date.now();
-        }
-        const total = Math.floor(left / 1000);
+        const total = Math.max(0, Math.floor((end - Date.now()) / 1000));
         const parts = { d: Math.floor(total / 86400), h: Math.floor(total / 3600) % 24, m: Math.floor(total / 60) % 60, s: total % 60 };
         timers.forEach((timer) => {
             $$('[data-t]', timer).forEach((el) => {
@@ -483,7 +447,13 @@ function checkout(lenis) {
             $('[data-l-remove]', node).classList.toggle('hidden', slugs.length < 2);
             node.dataset.slug = slug;
         });
-        $('[data-co-sub]', dialog).textContent = rupees(subtotal);
+        // Books at MRP, then what the sale takes off: together they are the subtotal charged.
+        const saved = slugs.reduce((n, s) => n + Math.max(0, books[s].mrp - books[s].price) * items[s], 0);
+        $('[data-co-sub]', dialog).textContent = rupees(subtotal + saved);
+        $('[data-co-sale]', dialog).textContent = '−' + rupees(saved);
+        $('[data-co-mrp-note]', dialog).classList.toggle('hidden', !saved);
+        $('[data-co-sale-row]', dialog).classList.toggle('hidden', !saved);
+        $('[data-co-sale-row]', dialog).classList.toggle('flex', !!saved);
         $$('[data-co-total]', dialog).forEach((el) => (el.textContent = rupees(total)));
         $('[data-co-ship]', dialog).textContent = quote?.shipping_text ?? 'Add your state and PIN code';
 
